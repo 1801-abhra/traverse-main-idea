@@ -253,7 +253,7 @@ function DriverDashboard() {
         setMyScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setMessage(message || 'A new passenger joined the scheduled ride!');
-        rideSound.current.play().catch(() => { pendingSoundRef.current = true; });
+        playRideSound();
       } else {
         setActiveRide(ride);
         setMessage(message);
