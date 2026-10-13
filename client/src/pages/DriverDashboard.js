@@ -26,66 +26,36 @@ const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
 };
 
 function DriverDashboard() {
-  const rideSound = React.useRef(new Audio('/notification.wav'));
-  const pendingSoundRef = React.useRef(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const soundEnabledRef = React.useRef(true);
-
-  React.useEffect(() => {
-    soundEnabledRef.current = soundEnabled;
-  }, [soundEnabled]);
-
-  const toggleSound = () => {
-    // Play and immediately pause to unlock browser autoplay restriction
-    try {
-      const audio = new Audio('/notification.wav');
-      audio.volume = 0.01;
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise.then(() => {
-          audio.pause();
-          audio.currentTime = 0;
-        }).catch(e => console.log('Audio unlock failed:', e));
-      }
-    } catch (e) {
-      console.log('Audio unlock error:', e);
-    }
-    setSoundEnabled(prev => !prev);
-  };
 
   const playRideSound = () => {
-    if (!soundEnabledRef.current) return;
-    // Try file first
     try {
       const audio = new Audio('/notification.wav');
       audio.volume = 1.0;
-      audio.play().catch(() => {
-        // Fallback to Web Audio API beep
-        try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const oscillator = ctx.createOscillator();
-          const gain = ctx.createGain();
-          oscillator.connect(gain);
-          gain.connect(ctx.destination);
-          oscillator.frequency.value = 880;
-          oscillator.type = 'sine';
-          gain.gain.setValueAtTime(0.5, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1);
-          oscillator.start(ctx.currentTime);
-          oscillator.stop(ctx.currentTime + 1);
-        } catch(e) { console.log('Audio fallback failed:', e); }
-      });
-    } catch(e) { console.log('Audio error:', e); }
-    
-    // Vibration on mobile
-    if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 300]);
+      audio.currentTime = 0;
+      audio.play();
+    } catch(e) {
+      console.log('Sound error:', e);
+    }
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
   };
 
-  const tryPlaySound = () => {
-    if (pendingSoundRef.current) {
-      playRideSound();
-      pendingSoundRef.current = false;
+  const toggleSound = () => {
+    try {
+      const audio = new Audio('/notification.wav');
+      audio.volume = 0.5;
+      audio.currentTime = 0;
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        setTimeout(() => {
+          audio.pause();
+          audio.currentTime = 0;
+        }, 150);
+      }
+    } catch (e) {
+      console.log('Sound unlock error:', e);
     }
+    setSoundEnabled(prev => !prev);
   };
 
   const [activeTab, setActiveTab] = useState('instant');
@@ -255,6 +225,7 @@ function DriverDashboard() {
       }
     });
     socket.on('new:ride', (ride) => {
+      playRideSound(); // Call sound here
       if (isAvailableRef.current) {
         const myType = (userVehicleTypeRef.current || user?.vehicleType || '').toString().replace(/ /g, '+').trim();
         const incomingType = (ride?.vehicleType || '4+1').toString().replace(/ /g, '+').trim();
@@ -275,7 +246,6 @@ function DriverDashboard() {
             return [ride, ...prev];
           });
         }
-        playRideSound();
       }
     });
     socket.on('ride:passenger-joined', ({ message, ride }) => {
@@ -576,7 +546,7 @@ const preAcceptRide = async (rideId) => {
 
   if (pageLoading) {
     return (
-      <div style={styles.container} onClick={tryPlaySound} onTouchStart={tryPlaySound}>
+      <div style={styles.container} >
         <div style={styles.navbar}>
           <div style={styles.navBrand}>
             <span style={styles.navLogo}>🚖</span>
@@ -589,7 +559,7 @@ const preAcceptRide = async (rideId) => {
   }
 
   return (
-    <div style={styles.container} onClick={tryPlaySound} onTouchStart={tryPlaySound}>
+    <div style={styles.container} >
 <HimachalBackground />
       <style>{`
         @keyframes bgGradientMove {
