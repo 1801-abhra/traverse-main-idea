@@ -26,36 +26,23 @@ const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
 };
 
 function DriverDashboard() {
-  const [soundEnabled, setSoundEnabled] = useState(true);
-
-  const playRideSound = () => {
+  const playNotificationSound = () => {
     try {
       const audio = new Audio('/notification.wav');
       audio.volume = 1.0;
       audio.currentTime = 0;
-      audio.play();
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(err => {
+          console.log('Audio play failed:', err);
+        });
+      }
     } catch(e) {
       console.log('Sound error:', e);
     }
-    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
-  };
-
-  const toggleSound = () => {
     try {
-      const audio = new Audio('/notification.wav');
-      audio.volume = 0.5;
-      audio.currentTime = 0;
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        setTimeout(() => {
-          audio.pause();
-          audio.currentTime = 0;
-        }, 150);
-      }
-    } catch (e) {
-      console.log('Sound unlock error:', e);
-    }
-    setSoundEnabled(prev => !prev);
+      if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    } catch(e) {}
   };
 
   const [activeTab, setActiveTab] = useState('instant');
@@ -225,7 +212,7 @@ function DriverDashboard() {
       }
     });
     socket.on('new:ride', (ride) => {
-      playRideSound(); // Call sound here
+      playNotificationSound();
       if (isAvailableRef.current) {
         const myType = (userVehicleTypeRef.current || user?.vehicleType || '').toString().replace(/ /g, '+').trim();
         const incomingType = (ride?.vehicleType || '4+1').toString().replace(/ /g, '+').trim();
@@ -253,7 +240,7 @@ function DriverDashboard() {
         setMyScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setMessage(message || 'A new passenger joined the scheduled ride!');
-        playRideSound();
+        playNotificationSound();
       } else {
         setActiveRide(ride);
         setMessage(message);
@@ -655,22 +642,6 @@ const preAcceptRide = async (rideId) => {
             <span style={{ opacity: 0.8 }}>🚗</span>
             <span style={{ fontWeight: '600', color: '#eee', maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
           </span>
-
-          {/* Audio Unlock & Notification Toggle */}
-          <button
-            onClick={toggleSound}
-            className="nav-btn-hover nav-btn-mobile"
-            style={{
-              ...styles.navBtn,
-              background: soundEnabled ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.04)',
-              borderColor: soundEnabled ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 255, 255, 0.1)',
-              color: soundEnabled ? '#10b981' : '#888888'
-            }}
-            title={soundEnabled ? 'Sound alert enabled (Click to test/toggle)' : 'Sound alert muted (Click to enable)'}
-          >
-            <span>{soundEnabled ? '🔔' : '🔕'}</span>
-            <span className="nav-text-desktop">{soundEnabled ? ' Sound' : ' Muted'}</span>
-          </button>
 
           <button
             onClick={toggleAvailability}
