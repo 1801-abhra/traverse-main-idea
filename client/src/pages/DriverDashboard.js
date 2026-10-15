@@ -334,6 +334,14 @@ function DriverDashboard() {
       setScheduledRides(prev => prev.filter(r => r._id.toString() !== rideId.toString()));
       setMyScheduledRides(prev => prev.filter(r => r._id.toString() !== rideId.toString()));
     });
+    socket.on('driver:rated', ({ rating, totalRatings }) => {
+      setMyRating({ average: rating, total: totalRatings });
+    });
+    socket.on('ride:updated', (updatedRide) => {
+      if (updatedRide?.status === 'completed') {
+        fetchMyRating();
+      }
+    });
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (geoWatchIdRef.current !== null && navigator.geolocation) {
