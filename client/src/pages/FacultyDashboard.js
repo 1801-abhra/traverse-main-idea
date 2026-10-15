@@ -103,6 +103,8 @@ function FacultyDashboard() {
     const [driverDistance, setDriverDistance] = useState(null);
     const [selectedRoute, setSelectedRoute] = useState(null);
     const [selectedVehicle, setSelectedVehicle] = useState(null);
+    const rideType = 'private';
+    const [passengerCount, setPassengerCount] = useState(1);
 
   const getSosWhatsAppUrl = () => {
     if (!activeRide) return '#';
@@ -437,7 +439,7 @@ function FacultyDashboard() {
             const dropoff = selectedRoute.destination;
             const res = await axios.post(
                 `${API}/api/rides/book`,
-                { pickup, dropoff, fare: finalFare, vehicleType: selectedVehicle, scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null },
+                { pickup, dropoff, fare: finalFare, vehicleType: selectedVehicle, passengerCount: rideType === 'private' ? passengerCount : 1, scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setActiveRide(res.data);
@@ -460,6 +462,8 @@ function FacultyDashboard() {
             setFare(null);
             setSelectedVehicle(null);
             setSelectedRoute(null);
+            setPassengerCount(1);
+            setPassengerCount(1);
             setMessage('');
             showToast('Ride cancelled', 'warning');
         } catch (err) {
@@ -1480,6 +1484,7 @@ function FacultyDashboard() {
                                             setSelectedPickup(e.target.value);
                                             setSelectedRoute(null);
                                             setSelectedVehicle(null);
+                                            setPassengerCount(1);
                                             setFare(null);
                                             setDestCoords(null);
                                             setDistance(null);
@@ -1515,6 +1520,7 @@ function FacultyDashboard() {
                                             const route = ROUTES.find(r => r.destination === e.target.value);
                                             setSelectedRoute(route || null);
                                             setSelectedVehicle(null);
+                                            setPassengerCount(1);
                                             setFare(null);
                                             if (route) {
                                                 setDestCoords(route.coords);
@@ -1731,6 +1737,73 @@ function FacultyDashboard() {
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                            )}
+
+                            {/* Passenger Count Selection for Private Rides Only */}
+                            {rideType === 'private' && selectedVehicle && (
+                                <div style={{
+                                    background: 'rgba(255, 255, 255, 0.03)',
+                                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                                    borderRadius: '14px',
+                                    padding: '16px',
+                                    marginTop: '16px',
+                                    marginBottom: '16px'
+                                }}>
+                                    <label style={{
+                                        display: 'block',
+                                        color: '#ffffff',
+                                        fontSize: '13px',
+                                        fontWeight: '600',
+                                        marginBottom: '12px'
+                                    }}>
+                                        👥 How many people are travelling? (including yourself)
+                                    </label>
+                                    <div style={{
+                                        display: 'flex',
+                                        gap: '10px',
+                                        flexWrap: 'wrap'
+                                    }}>
+                                        {(selectedVehicle === '6+1' ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]).map(num => {
+                                            const isSelected = passengerCount === num;
+                                            return (
+                                                <button
+                                                    key={num}
+                                                    type="button"
+                                                    onClick={() => setPassengerCount(num)}
+                                                    style={{
+                                                        flex: 1,
+                                                        minWidth: '44px',
+                                                        height: '44px',
+                                                        borderRadius: '10px',
+                                                        fontSize: '15px',
+                                                        fontWeight: '700',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        transition: 'all 0.2s ease',
+                                                        background: isSelected ? 'rgba(230, 57, 70, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                                                        color: isSelected ? '#ffffff' : '#a0a0a0',
+                                                        border: isSelected ? '2px solid #e63946' : '1px solid rgba(255, 255, 255, 0.1)',
+                                                        boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none'
+                                                    }}
+                                                >
+                                                    {num}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <p style={{
+                                        color: '#888888',
+                                        fontSize: '12px',
+                                        margin: '10px 0 0 0',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '5px'
+                                    }}>
+                                        ℹ️ Fare is same regardless of passenger count
+                                    </p>
                                 </div>
                             )}
 

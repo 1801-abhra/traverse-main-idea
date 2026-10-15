@@ -882,6 +882,9 @@ const preAcceptRide = async (rideId) => {
                       </span>
                     )}
                   </p>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#10b981', fontWeight: '600', margin: '2px 0 4px 0' }}>
+                    👥 {activeRide.passengerCount || 1} passenger{(activeRide.passengerCount || 1) > 1 ? 's' : ''}
+                  </span>
                   <p style={styles.studentId}>Verified Campus Passenger</p>
                 </div>
                 {activeRide.student?.phone && (
@@ -1052,6 +1055,9 @@ const preAcceptRide = async (rideId) => {
                               </span>
                             )}
                           </p>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#10b981', fontWeight: '600', margin: '2px 0 4px 0' }}>
+                            👥 {ride.passengerCount || 1} passenger{(ride.passengerCount || 1) > 1 ? 's' : ''}
+                          </span>
                           <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '2px' }}>
                             <span style={styles.vehicleTypeTag}>
                               🚗 {ride.vehicleType || 'Sedan'}
