@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import HimachalBackground from '../components/HimachalBackground';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -26,22 +26,65 @@ const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
 };
 
 function DriverDashboard() {
+  const audioContextRef = useRef(null);
+  const audioUnlockedRef = useRef(false);
+
+  const unlockAudio = () => {
+    if (audioUnlockedRef.current) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume().then(() => {
+        audioContextRef.current = ctx;
+        audioUnlockedRef.current = true;
+        console.log('Audio unlocked');
+      });
+      // Also unlock HTML5 audio
+      const audio = new Audio('/notification.wav');
+      audio.volume = 0;
+      audio.play().then(() => {
+        audio.pause();
+        audio.currentTime = 0;
+      }).catch(() => {});
+    } catch(e) {}
+  };
+
+  useEffect(() => {
+    document.addEventListener('touchstart', unlockAudio, { once: true });
+    document.addEventListener('click', unlockAudio, { once: true });
+    return () => {
+      document.removeEventListener('touchstart', unlockAudio);
+      document.removeEventListener('click', unlockAudio);
+    };
+  }, []);
+
   const playNotificationSound = () => {
+    // Try HTML5 Audio first
     try {
       const audio = new Audio('/notification.wav');
       audio.volume = 1.0;
       audio.currentTime = 0;
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(err => {
-          console.log('Audio play failed:', err);
-        });
-      }
-    } catch(e) {
-      console.log('Sound error:', e);
-    }
+      audio.play().catch(() => {
+        // Fallback to Web Audio API
+        try {
+          const ctx = audioContextRef.current || 
+            new (window.AudioContext || window.webkitAudioContext)();
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.connect(gain);
+          gain.connect(ctx.destination);
+          oscillator.frequency.value = 880;
+          oscillator.type = 'sine';
+          gain.gain.setValueAtTime(0.5, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1);
+          oscillator.start(ctx.currentTime);
+          oscillator.stop(ctx.currentTime + 1);
+        } catch(e) { console.log('Beep failed:', e); }
+      });
+    } catch(e) { console.log('Sound error:', e); }
+    
+    // Vibration always works on mobile
     try {
-      if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+      if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 300]);
     } catch(e) {}
   };
 
