@@ -182,36 +182,34 @@ function AboutModal({ onClose, initialTab = "about" }) {
                                 <div style={styles.step}>
                                     <div style={styles.stepNum}>1</div>
                                     <div>
-                                        <p style={styles.stepTitle}>Register with JUIT Email</p>
+                                        <p style={styles.stepTitle}>Register with your JUIT email</p>
                                         <p style={styles.stepDesc}>Sign up using your verified @juitsolan.in email and student ID</p>
                                     </div>
                                 </div>
                                 <div style={styles.step}>
                                     <div style={styles.stepNum}>2</div>
                                     <div>
-                                        <p style={styles.stepTitle}>Select Your Route</p>
-                                        <p style={styles.stepDesc}>Choose destination and vehicle type (4+1 Sedan or 6+1 SUV)</p>
+                                        <p style={styles.stepTitle}>Select your destination and choose ride type:</p>
+                                        <p style={{ ...styles.stepDesc, marginBottom: '6px' }}>
+                                            • <b>Private Ride</b> — Book for yourself or your group (1-4 for Sedan, 1-6 for SUV). Select number of passengers. Fare is same regardless of passenger count.
+                                        </p>
+                                        <p style={styles.stepDesc}>
+                                            • <b>Shared Ride</b> — Going the same way as others? Split the fare automatically. Join an existing ride or create one.
+                                        </p>
                                     </div>
                                 </div>
                                 <div style={styles.step}>
                                     <div style={styles.stepNum}>3</div>
                                     <div>
-                                        <p style={styles.stepTitle}>Book or Schedule</p>
-                                        <p style={styles.stepDesc}>Book instantly or schedule for later — even at night surge rates</p>
+                                        <p style={styles.stepTitle}>Track your driver live on map</p>
+                                        <p style={styles.stepDesc}>Get real-time updates and live location of your driver</p>
                                     </div>
                                 </div>
                                 <div style={styles.step}>
                                     <div style={styles.stepNum}>4</div>
                                     <div>
-                                        <p style={styles.stepTitle}>Track Your Driver</p>
-                                        <p style={styles.stepDesc}>Get real-time updates and live location of your driver</p>
-                                    </div>
-                                </div>
-                                <div style={styles.step}>
-                                    <div style={styles.stepNum}>5</div>
-                                    <div>
-                                        <p style={styles.stepTitle}>Rate Your Ride</p>
-                                        <p style={styles.stepDesc}>Rate your experience to help maintain quality service</p>
+                                        <p style={styles.stepTitle}>Pay after ride completion</p>
+                                        <p style={styles.stepDesc}>Pay your driver directly and rate your experience</p>
                                     </div>
                                 </div>
                             </div>
@@ -300,6 +298,13 @@ function AboutModal({ onClose, initialTab = "about" }) {
                                 <p style={styles.text}>• Ensure vehicle is in roadworthy condition</p>
                                 <p style={styles.text}>• Treat all students with respect and professionalism</p>
                                 <p style={{ ...styles.text, marginBottom: 0 }}>• Do not share student contact details with third parties</p>
+                            </div>
+
+                            <h3 style={styles.sectionTitle}><span style={styles.titleAccent}>|</span> 📍 Drop-off Policy</h3>
+                            <div style={styles.termsBox}>
+                                <p style={{ ...styles.text, marginBottom: 0 }}>
+                                    Your booked fare covers drop-off within a 3km radius of your selected destination. If your actual drop-off point exceeds 3km from the marked destination, additional charges will apply as per mutual agreement with the driver. Traverse is not responsible for any extra charges beyond the 3km radius.
+                                </p>
                             </div>
 
                             <div style={styles.contactCard}>
