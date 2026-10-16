@@ -663,23 +663,14 @@ const preAcceptRide = async (rideId) => {
           transform: scale(0.97);
         }
         @media (max-width: 480px) {
-          .nav-text-desktop { display: none !important; }
-          .nav-text-mobile { display: inline !important; }
-          .nav-user-desktop { display: none !important; }
-          .nav-btn-mobile { padding: 6px 8px !important; font-size: 11px !important; }
-          .nav-toggle-mobile { padding: 5px 8px !important; font-size: 11px !important; min-width: auto !important; }
-          .nav-btn-red-mobile { padding: 6px 9px !important; font-size: 11px !important; }
+          .nav-btn-compact { padding: 5px 6px !important; font-size: 11px !important; gap: 3px !important; }
+          .nav-btn-red-compact { padding: 5px 7px !important; font-size: 11px !important; gap: 3px !important; }
           .rating-card-mobile { flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
           .rating-stats-mobile { display: flex !important; justify-content: space-between !important; align-items: center !important; }
         }
-        @media (min-width: 481px) {
-          .nav-text-desktop { display: inline !important; }
-          .nav-text-mobile { display: none !important; }
-          .nav-user-desktop { display: flex !important; }
-        }
       `}</style>
 
-      {/* Sleek Dark Navbar - guaranteed single line on 375px mobile */}
+      {/* Sleek Dark Navbar */}
       <nav style={styles.navbar}>
         <div style={styles.navBrand}>
           <div style={styles.navLogoBox}>
@@ -689,55 +680,33 @@ const preAcceptRide = async (rideId) => {
         </div>
 
         <div style={styles.navRight}>
-          <span className="nav-user-desktop" style={styles.navUser}>
-            <span style={{ opacity: 0.8 }}>🚗</span>
-            <span style={{ fontWeight: '600', color: '#eee', maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
-          </span>
-
-          <button
-            onClick={toggleAvailability}
-            className={`nav-toggle-mobile ${isAvailable ? 'toggle-btn-online' : 'toggle-btn-offline'}`}
-            style={{
-              ...styles.toggleBtn,
-              background: isAvailable
-                ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                : 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)',
-              boxShadow: isAvailable ? '0 0 14px rgba(16, 185, 129, 0.4)' : '0 0 14px rgba(239, 68, 68, 0.35)',
-              border: isAvailable ? '1px solid rgba(52, 211, 153, 0.5)' : '1px solid rgba(248, 113, 113, 0.4)'
-            }}
-            title={isAvailable ? 'Click to go Offline' : 'Click to go Online'}
-          >
-            <span
-              style={{
-                ...styles.statusPulseDot,
-                background: isAvailable ? '#a7f3d0' : '#fecaca',
-                animation: isAvailable ? 'pulseOnline 1.6s infinite' : 'pulseOffline 2.2s infinite'
-              }}
-            />
-            <span className="nav-text-desktop" style={{ fontWeight: '700', letterSpacing: '0.3px' }}>
-              {isAvailable ? 'Online' : 'Offline'}
-            </span>
-            <span className="nav-text-mobile" style={{ fontWeight: '700' }}>
-              {isAvailable ? 'ON' : 'OFF'}
-            </span>
+          <button onClick={() => navigate('/history')} className="nav-btn-hover nav-btn-compact" style={styles.navBtn} title="Ride History">
+            <span>📋</span>
+            <span>History</span>
           </button>
-
-          <button onClick={() => navigate('/driver-earnings')} className="nav-btn-hover nav-btn-mobile" style={styles.navBtn} title="Driver Earnings">
-            <span>💰</span><span className="nav-text-desktop"> Earnings</span>
+          <button onClick={() => navigate('/driver-earnings')} className="nav-btn-hover nav-btn-compact" style={styles.navBtn} title="Driver Earnings">
+            <span>💰</span>
+            <span>Earnings</span>
           </button>
-          <button onClick={() => navigate('/history')} className="nav-btn-hover nav-btn-mobile" style={styles.navBtn} title="Ride History">
-            <span>📋</span><span className="nav-text-desktop"> History</span>
+          <button onClick={() => setShowAbout(true)} className="nav-btn-hover nav-btn-compact" style={styles.navBtn} title="About Traverse">
+            <span>ℹ️</span>
+            <span>About</span>
           </button>
-          <button onClick={() => setShowAbout(true)} className="nav-btn-hover nav-btn-mobile" style={styles.navBtn} title="About Traverse">
-            <span>ℹ️</span><span className="nav-text-desktop"> About</span>
-          </button>
-          <button onClick={logout} className="nav-btn-red-mobile" style={styles.navBtnRed} title="Logout">
-            <span>🚪</span><span className="nav-text-desktop"> Logout</span><span className="nav-text-mobile"> Exit</span>
+          <button onClick={logout} className="nav-btn-red-compact" style={styles.navBtnRed} title="Exit">
+            <span>🚪</span>
+            <span>Exit</span>
           </button>
         </div>
       </nav>
 
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
+
+      {/* Driver Welcome Line Below Navbar */}
+      <div style={styles.welcomeBar}>
+        <span style={styles.welcomeText}>
+          Welcome, {user?.name || 'Driver'} 👋
+        </span>
+      </div>
 
       <main style={styles.content}>
         {/* Driver Rating & Earnings Card (Uber Driver / Captain Style) */}
@@ -1554,6 +1523,46 @@ const preAcceptRide = async (rideId) => {
           </div>
         )}
       </main>
+
+      {/* Online/Offline Floating Toggle Button (at red marked position) */}
+      <button
+        onClick={toggleAvailability}
+        style={{
+          ...styles.floatingToggle,
+          background: isAvailable
+            ? 'linear-gradient(135deg, #112217 0%, #0d1711 100%)'
+            : 'linear-gradient(135deg, #1c1c1c 0%, #141414 100%)',
+          borderColor: isAvailable
+            ? 'rgba(16, 185, 129, 0.45)'
+            : 'rgba(255, 255, 255, 0.15)',
+          boxShadow: isAvailable
+            ? '0 6px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(16, 185, 129, 0.25)'
+            : '0 6px 20px rgba(0, 0, 0, 0.6)'
+        }}
+        title={isAvailable ? 'Click to go Offline' : 'Click to go Online'}
+        className={isAvailable ? 'toggle-btn-online' : 'toggle-btn-offline'}
+      >
+        <span
+          style={{
+            width: '8px',
+            height: '8px',
+            borderRadius: '50%',
+            background: isAvailable ? '#10b981' : '#888888',
+            boxShadow: isAvailable ? '0 0 8px #10b981' : 'none',
+            animation: isAvailable ? 'pulseOnline 1.6s infinite' : 'none'
+          }}
+        />
+        <span
+          style={{
+            fontWeight: '700',
+            fontSize: '12.5px',
+            letterSpacing: '0.3px',
+            color: isAvailable ? '#10b981' : '#cccccc'
+          }}
+        >
+          {isAvailable ? 'Online' : 'Go Online'}
+        </span>
+      </button>
     </div>
   );
 }
@@ -1572,8 +1581,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '12px 18px',
-    background: 'rgba(17, 17, 17, 0.88)',
+    padding: '10px 14px',
+    background: 'rgba(17, 17, 17, 0.92)',
     backdropFilter: 'blur(16px)',
     WebkitBackdropFilter: 'blur(16px)',
     borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
@@ -1585,90 +1594,95 @@ const styles = {
   navBrand: {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px'
+    gap: '8px'
   },
   navLogoBox: {
-    width: '36px',
-    height: '36px',
-    borderRadius: '10px',
+    width: '32px',
+    height: '32px',
+    borderRadius: '8px',
     background: 'linear-gradient(135deg, #1c1c1c 0%, #2a1114 100%)',
     border: '1px solid rgba(230, 57, 70, 0.4)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 0 12px rgba(230, 57, 70, 0.3)'
+    boxShadow: '0 0 10px rgba(230, 57, 70, 0.3)'
   },
-  navLogo: { fontSize: '20px' },
+  navLogo: { fontSize: '18px' },
   navTitle: {
-    fontSize: '18px',
+    fontSize: '15px',
     fontWeight: '900',
-    letterSpacing: '2.5px',
+    letterSpacing: '1.8px',
     color: '#e63946',
-    textShadow: '0 0 16px rgba(230, 57, 70, 0.5)'
+    textShadow: '0 0 14px rgba(230, 57, 70, 0.45)'
   },
   navRight: {
     display: 'flex',
     alignItems: 'center',
-    gap: '6px'
-  },
-  navUser: {
-    color: '#a0a0a0',
-    fontSize: '13px',
-    alignItems: 'center',
-    gap: '6px',
-    background: 'rgba(255, 255, 255, 0.05)',
-    padding: '6px 12px',
-    borderRadius: '8px',
-    border: '1px solid rgba(255, 255, 255, 0.06)'
-  },
-  toggleBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '6px 14px',
-    borderRadius: '20px',
-    cursor: 'pointer',
-    fontSize: '12px',
-    color: '#ffffff',
-    transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-  },
-  statusPulseDot: {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
-    display: 'inline-block'
+    gap: '5px'
   },
   navBtn: {
-    background: 'rgba(255, 255, 255, 0.04)',
-    color: '#a0a0a0',
+    background: 'rgba(255, 255, 255, 0.05)',
+    color: '#cccccc',
     border: '1px solid rgba(255, 255, 255, 0.1)',
-    padding: '7px 12px',
+    padding: '6px 8px',
     borderRadius: '8px',
     cursor: 'pointer',
-    fontSize: '12px',
-    fontWeight: '500',
-    transition: 'all 0.2s ease',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px'
-  },
-  navBtnRed: {
-    background: 'rgba(230, 57, 70, 0.12)',
-    color: '#e63946',
-    border: '1px solid rgba(230, 57, 70, 0.35)',
-    padding: '7px 12px',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    fontSize: '12px',
+    fontSize: '11.5px',
     fontWeight: '600',
     transition: 'all 0.2s ease',
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '4px'
+    gap: '4px',
+    whiteSpace: 'nowrap'
+  },
+  navBtnRed: {
+    background: 'rgba(230, 57, 70, 0.14)',
+    color: '#ff8a93',
+    border: '1px solid rgba(230, 57, 70, 0.35)',
+    padding: '6px 9px',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontSize: '11.5px',
+    fontWeight: '700',
+    transition: 'all 0.2s ease',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    whiteSpace: 'nowrap'
+  },
+  welcomeBar: {
+    maxWidth: '680px',
+    margin: '12px auto 0',
+    padding: '0 16px',
+    display: 'flex',
+    alignItems: 'center'
+  },
+  welcomeText: {
+    color: '#8e8e93',
+    fontSize: '13px',
+    fontWeight: '500',
+    letterSpacing: '0.2px'
+  },
+  floatingToggle: {
+    position: 'fixed',
+    bottom: '82px',
+    right: 'max(18px, calc(50% - 322px))',
+    zIndex: 95,
+    padding: '8px 14px',
+    borderRadius: '24px',
+    border: '1px solid',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '7px',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
+    transition: 'all 0.25s ease',
+    fontFamily: 'inherit'
   },
   content: {
     maxWidth: '680px',
-    margin: '20px auto 0',
+    margin: '12px auto 0',
     padding: '0 14px',
     position: 'relative',
     zIndex: 1
