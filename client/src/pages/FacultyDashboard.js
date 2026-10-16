@@ -351,11 +351,30 @@ function FacultyDashboard() {
     useEffect(() => {
         if (socket) socket.disconnect();
         socket = io(API, {
-            transports: ['polling', 'websocket'],
+            transports: ['websocket', 'polling'],
             reconnection: true,
-            reconnectionAttempts: 5,
-            reconnectionDelay: 1000
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 5000,
+            timeout: 20000
         });
+
+        socket.on('connect', () => {
+            console.log('Socket connected/reconnected - rejoining room');
+            socket.emit('join', { userId: user?._id, role: 'student' });
+        });
+
+        socket.on('reconnect', () => {
+            console.log('Socket reconnected - rejoining room');
+            socket.emit('join', { userId: user?._id, role: 'student' });
+            // Also fetch latest state after reconnect
+            fetchActiveRide();
+        });
+
+        socket.on('disconnect', (reason) => {
+            console.log('Socket disconnected:', reason);
+        });
+
         socket.emit('join', { userId: user?._id, role: 'student' });
         requestNotificationPermission().then(fcmToken => {
             if (fcmToken) {

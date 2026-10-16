@@ -239,11 +239,30 @@ function DriverDashboard() {
     };
     fetchAvailability();
     socket = io(API, {
-      transports: ['polling', 'websocket'],
+      transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000
     });
+
+    socket.on('connect', () => {
+      console.log('Socket connected/reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'driver', vehicleType: userVehicleTypeRef.current || user.vehicleType });
+    });
+
+    socket.on('reconnect', () => {
+      console.log('Socket reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'driver', vehicleType: userVehicleTypeRef.current || user.vehicleType });
+      fetchAvailableRides();
+      fetchDriverActiveRide();
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('Socket disconnected:', reason);
+    });
+
     socket.emit('join', { userId: user._id, role: 'driver', vehicleType: userVehicleTypeRef.current || user.vehicleType });
     // Request notification permission
     requestNotificationPermission().then(fcmToken => {
