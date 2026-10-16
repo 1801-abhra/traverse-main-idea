@@ -182,11 +182,26 @@ function StudentDashboard() {
   useEffect(() => {
     fetchActiveRide();
     const handleVisibilityChange = () => {
-      if (!document.hidden) fetchActiveRide();
+      if (!document.hidden) {
+        fetchActiveRide();
+        // If no active ride check if there's a completed ride pending rating
+        setTimeout(() => {
+          if (!activeRide && !completedRide) {
+            // Check last completed ride for rating
+            axios.get(`${API}/api/rides/last-completed`, 
+              { headers: { Authorization: `Bearer ${token}` } }
+            ).then(res => {
+              if (res.data && !res.data.rating) {
+                setCompletedRide(res.data);
+              }
+            }).catch(() => {});
+          }
+        }, 1000);
+      }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
+  }, [activeRide, completedRide]);
 
   useEffect(() => {
     if (activeRide && (activeRide.status === 'accepted' || activeRide.status === 'ontheway')) {
@@ -348,10 +363,15 @@ function StudentDashboard() {
   // Auto-poll every 15 seconds as fallback for real-time updates
   useEffect(() => {
     const interval = setInterval(() => {
-      if (activeRide && activeRide.status !== 'completed' && activeRide.status !== 'cancelled') {
-        fetchActiveRide();
+      if (activeRide) {
+        if (activeRide.status === 'searching') {
+          fetchActiveRide(); // Poll every 3 seconds while searching
+        } else if (activeRide.status === 'accepted' || 
+                   activeRide.status === 'ontheway') {
+          fetchActiveRide(); // Poll every 3 seconds during ride
+        }
       }
-    }, 5000);
+    }, 3000); // 3 seconds
     return () => clearInterval(interval);
   }, [activeRide]);
 
@@ -551,18 +571,34 @@ function StudentDashboard() {
         setActiveRide(res.data);
         setFare(res.data.fare);
       } else {
-        // Only clear if no completed ride waiting for rating
-        if (!completedRide) {
-          setActiveRide(null);
+        // Ride completed or not found
+        // But check if we were in a completed state
+        if (activeRide && activeRide.status === 'completed') {
+          setCompletedRide(activeRide); // Save for rating
+        } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+          axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+            .then(res => {
+              if (res.data && !res.data.rating) {
+                setCompletedRide(res.data);
+              }
+            })
+            .catch(() => {});
         }
-      }
-    } catch (err) {
-      console.log('No active ride');
-      // Only clear if we are sure there is no active ride
-      // Do not clear if there was a network error
-      if (err.response && err.response.status === 404) {
         if (!completedRide) setActiveRide(null);
       }
+    } catch (err) {
+      if (activeRide && activeRide.status === 'completed') {
+        setCompletedRide(activeRide);
+      } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+        axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+          .then(res => {
+            if (res.data && !res.data.rating) {
+              setCompletedRide(res.data);
+            }
+          })
+          .catch(() => {});
+      }
+      if (!completedRide) setActiveRide(null);
     } finally {
       setPageLoading(false);
     }
