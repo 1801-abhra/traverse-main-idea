@@ -65,6 +65,7 @@ function StudentDashboard() {
   const [completedRide, setCompletedRide] = useState(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptRide, setReceiptRide] = useState(null);
+  // eslint-disable-next-line no-unused-vars
   const [sharedPassengers, setSharedPassengers] = useState([]);
   const [fullRouteCoords, setFullRouteCoords] = useState([]);
   const [studentLocation, setStudentLocation] = useState(null);
@@ -155,6 +156,7 @@ function StudentDashboard() {
         setSearchTimeout(null);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide?.status, activeRide?._id, activeRide?.createdAt]);
 
   React.useEffect(() => {
@@ -201,6 +203,7 @@ function StudentDashboard() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide, completedRide]);
 
   useEffect(() => {
@@ -225,6 +228,7 @@ function StudentDashboard() {
 
       getFullRoute(activeRide.pickup, activeRide.dropoff);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide?.status, activeRide?._id]);
 
   useEffect(() => {
@@ -351,6 +355,7 @@ function StudentDashboard() {
       }
     });
     return () => socket.disconnect();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (selectedRoute?.destination === 'Waknaghat' && selectedVehicle) {
@@ -377,6 +382,7 @@ function StudentDashboard() {
     } else if (rideType === 'private') {
       setSharedRides([]);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rideType, selectedRoute]);
 
   // Auto-poll every 15 seconds as fallback for real-time updates
@@ -392,6 +398,7 @@ function StudentDashboard() {
       }
     }, 3000); // 3 seconds
     return () => clearInterval(interval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide]);
 
   const bookRide = async (e) => {
@@ -554,6 +561,7 @@ function StudentDashboard() {
       }, 30000);
       return () => clearInterval(interval);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide, selectedVehicle]);
 
   // Recheck driver availability when student comes back to app
@@ -565,6 +573,7 @@ function StudentDashboard() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checkDriversAvailable = async (vehicleType) => {
@@ -638,7 +647,7 @@ function StudentDashboard() {
   };
   const leaveSharedRide = async () => {
     try {
-      const res = await axios.put(
+      await axios.put(
         `${API}/api/rides/leave-shared/${activeRide._id}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
@@ -744,6 +753,7 @@ function StudentDashboard() {
     completed: 'Ride Completed ✓',
     cancelled: 'Cancelled'
   };
+  // eslint-disable-next-line no-unused-vars
   const getWaknaFare = (base4, base6, vehicleType) => {
     const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
     const hour = checkTime.getHours();
