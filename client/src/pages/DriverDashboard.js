@@ -94,6 +94,8 @@ function DriverDashboard() {
   const [scheduledLoading, setScheduledLoading] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showCancelPopup, setShowCancelPopup] = useState(false);
+  const [showStartConfirm, setShowStartConfirm] = useState(false);
+  const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const isAvailableRef = React.useRef(true);
   const [isAvailable, setIsAvailable] = useState(true);
   const [myRating, setMyRating] = useState({ average: 0, total: 0 });
@@ -536,6 +538,14 @@ const preAcceptRide = async (rideId) => {
     } catch (err) { setMessage(err.response?.data?.message || 'Failed to update status'); }
   };
 
+  const startRide = () => {
+    updateStatus('ontheway');
+  };
+
+  const completeRide = () => {
+    updateStatus('completed');
+  };
+
   const cancelAcceptedRide = async () => {
     try {
       const res = await axios.put(
@@ -953,7 +963,7 @@ const preAcceptRide = async (rideId) => {
             <div style={styles.activeBtnRow}>
               {activeRide.status === 'accepted' && (
                 <button
-                  onClick={() => updateStatus('ontheway')}
+                  onClick={() => setShowStartConfirm(true)}
                   className="traverse-btn-accept"
                   style={styles.startTripBtn}
                 >
@@ -964,7 +974,7 @@ const preAcceptRide = async (rideId) => {
 
               {activeRide.status === 'ontheway' && (
                 <button
-                  onClick={() => updateStatus('completed')}
+                  onClick={() => setShowCompleteConfirm(true)}
                   className="traverse-btn-accept"
                   style={styles.completeTripBtn}
                 >
@@ -983,6 +993,64 @@ const preAcceptRide = async (rideId) => {
                 </button>
               )}
             </div>
+
+            {/* Start Ride Confirmation Modal */}
+            {showStartConfirm && (
+              <div style={styles.popup}>
+                <div className="driver-card-hover" style={styles.popupCard}>
+                  <div style={{ textAlign: 'center', marginBottom: '14px' }}>
+                    <div style={{ fontSize: '36px', marginBottom: '8px' }}>🚗</div>
+                    <h3 style={{ color: 'white', margin: '0 0 6px 0', fontSize: '18px', fontWeight: '700' }}>Start Ride?</h3>
+                    <p style={{ color: '#a0a0a0', fontSize: '13px', margin: 0, lineHeight: '1.4' }}>
+                      Have the passengers boarded the vehicle and are ready to go?
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button
+                      onClick={() => setShowStartConfirm(false)}
+                      style={styles.popupBackBtn}
+                    >
+                      ← Go Back
+                    </button>
+                    <button
+                      onClick={() => { setShowStartConfirm(false); startRide(); }}
+                      style={styles.confirmActionBtn}
+                    >
+                      ✅ Yes, Start Ride
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Complete Ride Confirmation Modal */}
+            {showCompleteConfirm && (
+              <div style={styles.popup}>
+                <div className="driver-card-hover" style={styles.popupCard}>
+                  <div style={{ textAlign: 'center', marginBottom: '14px' }}>
+                    <div style={{ fontSize: '36px', marginBottom: '8px' }}>✅</div>
+                    <h3 style={{ color: 'white', margin: '0 0 6px 0', fontSize: '18px', fontWeight: '700' }}>Complete Ride?</h3>
+                    <p style={{ color: '#a0a0a0', fontSize: '13px', margin: 0, lineHeight: '1.4' }}>
+                      Have you reached the destination and dropped off all passengers safely?
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button
+                      onClick={() => setShowCompleteConfirm(false)}
+                      style={styles.popupBackBtn}
+                    >
+                      ← Go Back
+                    </button>
+                    <button
+                      onClick={() => { setShowCompleteConfirm(false); completeRide(); }}
+                      style={styles.confirmActionBtn}
+                    >
+                      ✅ Yes, Complete Ride
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Cancel Confirmation Modal */}
             {showCancelPopup && (
@@ -2159,6 +2227,36 @@ const styles = {
     cursor: 'pointer',
     fontWeight: '700',
     fontSize: '13px'
+  },
+  confirmActionBtn: {
+    flex: 1,
+    padding: '12px',
+    background: 'linear-gradient(135deg, #e63946 0%, #c1121f 100%)',
+    color: '#ffffff',
+    border: 'none',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    fontWeight: '700',
+    fontSize: '13px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px'
+  },
+  popupBackBtn: {
+    flex: 1,
+    padding: '12px',
+    background: 'rgba(255, 255, 255, 0.04)',
+    color: '#a0a0a0',
+    border: '1px solid rgba(255, 255, 255, 0.2)',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    fontSize: '13px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '4px'
   },
   keepRideBtn: {
     flex: 1,
