@@ -99,6 +99,24 @@ function StudentDashboard() {
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [passengerCount, setPassengerCount] = useState(1);
 
+  const handlePassengerCountChange = (count) => {
+    setPassengerCount(count);
+    if (selectedVehicle === '6+1' && selectedRoute) {
+      if (selectedRoute.destination === 'Waknaghat') {
+        const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+        const hour = checkTime.getHours();
+        const isNight = hour >= 21 || hour < 7;
+        setFare(count <= 4 ? (isNight ? 300 : 200) : (isNight ? 450 : 300));
+      } else {
+        if (count <= 4) {
+          setFare(selectedRoute.disc4 || selectedRoute.fare4);
+        } else {
+          setFare(selectedRoute.disc6 || selectedRoute.fare6);
+        }
+      }
+    }
+  };
+
   const getSosWhatsAppUrl = () => {
     if (!activeRide) return '#';
     const driverName = activeRide.driver?.name || 'Assigned Driver';
@@ -359,16 +377,26 @@ function StudentDashboard() {
   }, []);
   useEffect(() => {
     if (selectedRoute?.destination === 'Waknaghat' && selectedVehicle) {
-      const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+      const checkTime = isScheduled && scheduledTime ? 
+        new Date(scheduledTime) : new Date();
       const hour = checkTime.getHours();
       const isNight = hour >= 21 || hour < 7;
+
       if (selectedVehicle === '4+1') {
+        // 4+1 always uses 4+1 rate
         setFare(isNight ? 300 : 200);
-      } else {
-        setFare(isNight ? 450 : 300);
+      } else if (selectedVehicle === '6+1') {
+        if (passengerCount <= 4) {
+          // 6+1 with 1-4 passengers gets 4+1 rate
+          setFare(isNight ? 300 : 200);
+        } else {
+          // 6+1 with 5-6 passengers gets 6+1 rate
+          setFare(isNight ? 450 : 300);
+        }
       }
     }
-  }, [scheduledTime, isScheduled, selectedRoute, selectedVehicle]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scheduledTime, isScheduled, selectedRoute, selectedVehicle, passengerCount]);
 
   useEffect(() => {
     if (rideType === 'shared' && selectedRoute) {
@@ -422,13 +450,17 @@ function StudentDashboard() {
     setBooking(true);
     let finalFare = fare;
     if (selectedRoute.destination === 'Waknaghat') {
-      const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+      const checkTime = isScheduled && scheduledTime ? 
+        new Date(scheduledTime) : new Date();
       const hour = checkTime.getHours();
       const isNight = hour >= 21 || hour < 7;
+      
       if (selectedVehicle === '4+1') {
         finalFare = isNight ? 300 : 200;
-      } else {
-        finalFare = isNight ? 450 : 300;
+      } else if (selectedVehicle === '6+1') {
+        finalFare = passengerCount <= 4 
+          ? (isNight ? 300 : 200)
+          : (isNight ? 450 : 300);
       }
     }
 
@@ -453,7 +485,15 @@ function StudentDashboard() {
       } else {
         const res = await axios.post(
           `${API}/api/rides/book`,
-          { pickup, dropoff, fare: finalFare, vehicleType: selectedVehicle, passengerCount: rideType === 'private' ? passengerCount : 1, scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null },
+          {
+            pickup,
+            dropoff,
+            fare: finalFare,
+            vehicleType: selectedVehicle,
+            passengerCount: rideType === 'private' ? passengerCount : 1,
+            fareType: selectedVehicle === '6+1' && passengerCount <= 4 ? '4+1' : selectedVehicle,
+            scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null
+          },
           { headers: { Authorization: `Bearer ${token}` } }
         );
         setActiveRide(res.data);
@@ -1890,6 +1930,9 @@ function StudentDashboard() {
                       onClick={() => {
                         setSelectedVehicle('4+1');
                         checkDriversAvailable('4+1');
+                        if (passengerCount > 4) {
+                          setPassengerCount(4);
+                        }
                         if (selectedRoute.destination === 'Waknaghat') {
                           const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                           const hour = checkTime.getHours();
@@ -1970,9 +2013,18 @@ function StudentDashboard() {
                         if (selectedRoute.destination === 'Waknaghat') {
                           const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                           const hour = checkTime.getHours();
-                          setFare((hour >= 21 || hour < 7) ? 450 : 300);
+                          const isNight = hour >= 21 || hour < 7;
+                          if (passengerCount <= 4) {
+                            setFare(isNight ? 300 : 200);
+                          } else {
+                            setFare(isNight ? 450 : 300);
+                          }
                         } else {
-                          setFare(selectedRoute.disc6 || selectedRoute.fare6);
+                          if (passengerCount <= 4) {
+                            setFare(selectedRoute.disc4 || selectedRoute.fare4); // 4+1 rate
+                          } else {
+                            setFare(selectedRoute.disc6 || selectedRoute.fare6); // 6+1 rate
+                          }
                         }
                       }}
                       className="vehicle-card-hover"
@@ -2028,17 +2080,23 @@ function StudentDashboard() {
                             ₹{(() => {
                               const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                               const hour = checkTime.getHours();
-                              return (hour >= 21 || hour < 7) ? 450 : 300;
+                              const isNight = hour >= 21 || hour < 7;
+                              return passengerCount <= 4 ? (isNight ? 300 : 200) : (isNight ? 450 : 300);
                             })()}
                           </span>
                         ) : selectedRoute.disc6 ? (
                           <>
-                            <span style={styles.originalFare}>₹{selectedRoute.fare6}</span>
-                            <span style={styles.discountedFare}>₹{selectedRoute.disc6}</span>
+                            <span style={styles.originalFare}>₹{passengerCount <= 4 ? selectedRoute.fare4 : selectedRoute.fare6}</span>
+                            <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.disc6}</span>
                             <span style={styles.discountBadge}>10% OFF</span>
                           </>
                         ) : (
-                          <span style={styles.discountedFare}>₹{selectedRoute.fare6}</span>
+                          <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.fare6}</span>
+                        )}
+                        {selectedVehicle === '6+1' && passengerCount <= 4 && (
+                          <p style={{ color: '#10b981', fontSize: '11px', fontWeight: '700', marginTop: '4px', textAlign: 'right' }}>
+                            ✅ You get 6+1 car at 4+1 price!
+                          </p>
                         )}
                       </div>
                     </div>
@@ -2076,7 +2134,7 @@ function StudentDashboard() {
                         <button
                           key={num}
                           type="button"
-                          onClick={() => setPassengerCount(num)}
+                          onClick={() => handlePassengerCountChange(num)}
                           style={{
                             flex: 1,
                             minWidth: '44px',
@@ -2100,15 +2158,28 @@ function StudentDashboard() {
                       );
                     })}
                   </div>
+                  {selectedVehicle === '6+1' && passengerCount <= 4 && selectedRoute && (
+                    <p style={{
+                      color: '#10b981',
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      margin: '10px 0 4px 0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}>
+                      ✅ You get 6+1 car at 4+1 price!
+                    </p>
+                  )}
                   <p style={{
                     color: '#888888',
                     fontSize: '12px',
-                    margin: '10px 0 0 0',
+                    margin: '6px 0 0 0',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '5px'
                   }}>
-                    ℹ️ Fare is same regardless of passenger count
+                    ℹ️ Fare is based on your vehicle & passenger count selection
                   </p>
                 </div>
               )}

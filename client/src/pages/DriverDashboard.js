@@ -1193,6 +1193,11 @@ const preAcceptRide = async (rideId) => {
                             {ride.isFull && (
                               <span style={styles.fullBadge}>FULL</span>
                             )}
+                            {ride.fareType && ride.vehicleType !== ride.fareType && (
+                              <span style={styles.fareTypeBadge}>
+                                4+1 Rate on 6+1 Car
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1311,6 +1316,11 @@ const preAcceptRide = async (rideId) => {
                                   )}
                                   {ride.isFull && (
                                     <span style={styles.fullBadge}>FULL</span>
+                                  )}
+                                  {ride.fareType && ride.vehicleType !== ride.fareType && (
+                                    <span style={styles.fareTypeBadge}>
+                                      4+1 Rate on 6+1 Car
+                                    </span>
                                   )}
                                 </div>
                               </div>
@@ -1535,6 +1545,11 @@ const preAcceptRide = async (rideId) => {
                               )}
                               {ride.isFull && (
                                 <span style={styles.fullBadge}>FULL</span>
+                              )}
+                              {ride.fareType && ride.vehicleType !== ride.fareType && (
+                                <span style={styles.fareTypeBadge}>
+                                  4+1 Rate on 6+1 Car
+                                </span>
                               )}
                             </div>
                           </div>
@@ -2471,6 +2486,15 @@ const styles = {
     borderRadius: '4px',
     fontSize: '10px',
     fontWeight: '800'
+  },
+  fareTypeBadge: {
+    background: 'rgba(16, 185, 129, 0.15)',
+    color: '#10b981',
+    border: '1px solid rgba(16, 185, 129, 0.3)',
+    borderRadius: '6px',
+    padding: '2px 8px',
+    fontSize: '11px',
+    fontWeight: '700'
   },
   fareHighlightBox: {
     textAlign: 'right',
