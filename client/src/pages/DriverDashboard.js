@@ -430,16 +430,28 @@ function DriverDashboard() {
   };
 
   const cancelScheduledRide = async (rideId) => {
+    if (!rideId) {
+      console.log('Cancel scheduled error: rideId is missing');
+      showToast('Ride ID is missing', 'warning');
+      return;
+    }
     try {
-      await axios.put(
+      // eslint-disable-next-line no-unused-vars
+      const res = await axios.put(
         `${API}/api/rides/cancel-accepted/${rideId}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
+      // Remove from myScheduledRides list
       setMyScheduledRides(prev => prev.filter(r => r._id !== rideId));
+      // Also notify via socket that ride is cancelled
+      if (socket) {
+        socket.emit('ride:cancelled', { rideId });
+      }
       showToast('Scheduled ride cancelled successfully', 'warning');
     } catch (err) {
-      console.log('Cancel error:', err);
+      console.log('Cancel scheduled error:', err);
+      showToast(err.response?.data?.message || 'Failed to cancel ride', 'warning');
     }
   };
 
@@ -1392,41 +1404,73 @@ const preAcceptRide = async (rideId) => {
                             </div>
                           </div>
 
+                          {/* Scheduled Time Banner */}
                           <div style={styles.scheduledBannerConfirmed}>
                             <span>⏰ Scheduled Time:</span>
                             <b>{new Date(ride.scheduledTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</b>
+                          </div>
 
-                          {ride.student?.phone && (
-                            <div style={{ marginTop: '10px' }}>
-                              <a href={`tel:${ride.student.phone}`} style={styles.callBtn}>
+                          {/* Action Buttons */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                            {ride.student?.phone && (
+                              <a
+                                href={`tel:${ride.student.phone}`}
+                                style={{
+                                  ...styles.callBtn,
+                                  width: '100%',
+                                  boxSizing: 'border-box',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  padding: '11px 14px',
+                                  fontSize: '13px',
+                                  textDecoration: 'none'
+                                }}
+                              >
                                 📞 Call Student
                               </a>
-                            </div>
-                          )}
-                          <button
-                            onClick={() => startScheduledRide(ride._id)}
-                            style={{ ...styles.acceptBtn, marginTop: '8px', width: '100%', justifyContent: 'center' }}>
-                            🚗 Start Now — Begin This Ride
-                          </button>
-                          <button
-                            onClick={() => cancelScheduledRide(ride._id)}
-                            style={{
-                              width: '100%',
-                              padding: '10px 14px',
-                              background: 'rgba(230, 57, 70, 0.08)',
-                              color: '#f87171',
-                              border: '1.5px solid rgba(230, 57, 70, 0.5)',
-                              borderRadius: '10px',
-                              cursor: 'pointer',
-                              fontSize: '13px',
-                              fontWeight: '700',
-                              marginTop: '8px',
-                              fontFamily: 'inherit',
-                              transition: 'all 0.2s ease'
-                            }}
-                          >
-                            Cancel Scheduled Ride
-                          </button>
+                            )}
+
+                            <button
+                              onClick={() => startScheduledRide(ride._id || ride.id)}
+                              style={{
+                                ...styles.acceptBtn,
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '12px 14px',
+                                fontSize: '14px',
+                                fontWeight: '800'
+                              }}
+                            >
+                              🚗 Start Now — Begin This Ride
+                            </button>
+
+                            <button
+                              onClick={() => cancelScheduledRide(ride._id || ride.id)}
+                              style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                padding: '12px 16px',
+                                background: 'rgba(230, 57, 70, 0.08)',
+                                color: '#f87171',
+                                border: '1.5px solid rgba(230, 57, 70, 0.5)',
+                                borderRadius: '10px',
+                                cursor: 'pointer',
+                                fontSize: '13px',
+                                fontWeight: '700',
+                                fontFamily: 'inherit',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                transition: 'all 0.2s ease',
+                                textAlign: 'center'
+                              }}
+                            >
+                              Cancel Scheduled Ride
+                            </button>
                           </div>
                         </div>
                       ))}
@@ -2538,12 +2582,16 @@ const styles = {
     background: 'rgba(16, 185, 129, 0.08)',
     border: '1px solid rgba(16, 185, 129, 0.25)',
     color: '#10b981',
-    padding: '8px 12px',
-    borderRadius: '8px',
+    padding: '10px 14px',
+    borderRadius: '10px',
     fontSize: '12px',
     display: 'flex',
     alignItems: 'center',
-    gap: '6px'
+    gap: '6px',
+    flexWrap: 'wrap',
+    marginBottom: '10px',
+    width: '100%',
+    boxSizing: 'border-box'
   },
   openSlotBadge: {
     background: 'rgba(230, 57, 70, 0.12)',
