@@ -45,6 +45,22 @@ const ROUTES = [
     { destination: 'Mashobra', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.1333, 77.2167] },
     { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000] },
     { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500] },
+    {
+        destination: 'Resort Eutopia',
+        fare4: 250,
+        fare6: 350,
+        disc4: null,
+        disc6: null,
+        coords: [30.8900, 77.1550]
+    },
+    {
+        destination: 'Grub Hub',
+        fare4: 250,
+        fare6: 350,
+        disc4: null,
+        disc6: null,
+        coords: [30.8850, 77.1520]
+    },
     { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490] },
 ];
 
@@ -1609,6 +1625,8 @@ function FacultyDashboard() {
                                         <option value='Mashobra'>Mashobra</option>
                                         <option value='Tatapani'>Tatapani</option>
                                         <option value='Narkanda'>Narkanda</option>
+                                        <option value='Resort Eutopia'>Resort Eutopia</option>
+                                        <option value='Grub Hub'>Grub Hub</option>
                                     </select>
                                 </div>
                             </div>
