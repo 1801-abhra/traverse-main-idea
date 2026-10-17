@@ -106,6 +106,18 @@ function FacultyDashboard() {
     const rideType = 'private';
     const [passengerCount, setPassengerCount] = useState(1);
 
+    const handlePassengerCountChange = (count) => {
+        setPassengerCount(count);
+        if (selectedVehicle === '6+1' && selectedRoute && 
+            selectedRoute.destination !== 'Waknaghat') {
+            if (count <= 4) {
+                setFare(selectedRoute.disc4 || selectedRoute.fare4);
+            } else {
+                setFare(selectedRoute.disc6 || selectedRoute.fare6);
+            }
+        }
+    };
+
   const getSosWhatsAppUrl = () => {
     if (!activeRide) return '#';
     const driverName = activeRide.driver?.name || 'Assigned Driver';
@@ -439,7 +451,15 @@ function FacultyDashboard() {
             const dropoff = selectedRoute.destination;
             const res = await axios.post(
                 `${API}/api/rides/book`,
-                { pickup, dropoff, fare: finalFare, vehicleType: selectedVehicle, passengerCount: rideType === 'private' ? passengerCount : 1, scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null },
+                {
+                    pickup,
+                    dropoff,
+                    fare: finalFare,
+                    vehicleType: selectedVehicle,
+                    passengerCount: rideType === 'private' ? passengerCount : 1,
+                    fareType: selectedVehicle === '6+1' && passengerCount <= 4 ? '4+1' : selectedVehicle,
+                    scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null
+                },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setActiveRide(res.data);
@@ -1584,6 +1604,9 @@ function FacultyDashboard() {
                                             onClick={() => {
                                                 setSelectedVehicle('4+1');
                                                 checkDriversAvailable('4+1');
+                                                if (passengerCount > 4) {
+                                                    setPassengerCount(4);
+                                                }
                                                 if (selectedRoute.destination === 'Waknaghat') {
                                                     const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                                                     const hour = checkTime.getHours();
@@ -1666,7 +1689,11 @@ function FacultyDashboard() {
                                                     const hour = checkTime.getHours();
                                                     setFare((hour >= 21 || hour < 7) ? 450 : 300);
                                                 } else {
-                                                    setFare(selectedRoute.disc6 || selectedRoute.fare6);
+                                                    if (passengerCount <= 4) {
+                                                        setFare(selectedRoute.disc4 || selectedRoute.fare4); // 4+1 rate
+                                                    } else {
+                                                        setFare(selectedRoute.disc6 || selectedRoute.fare6); // 6+1 rate
+                                                    }
                                                 }
                                             }}
                                             className="vehicle-card-hover"
@@ -1727,12 +1754,17 @@ function FacultyDashboard() {
                                                     </span>
                                                 ) : selectedRoute.disc6 ? (
                                                     <>
-                                                        <span style={styles.originalFare}>₹{selectedRoute.fare6}</span>
-                                                        <span style={styles.discountedFare}>₹{selectedRoute.disc6}</span>
+                                                        <span style={styles.originalFare}>₹{passengerCount <= 4 ? selectedRoute.fare4 : selectedRoute.fare6}</span>
+                                                        <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.disc6}</span>
                                                         <span style={styles.discountBadge}>10% OFF</span>
                                                     </>
                                                 ) : (
-                                                    <span style={styles.discountedFare}>₹{selectedRoute.fare6}</span>
+                                                    <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.fare6}</span>
+                                                )}
+                                                {selectedVehicle === '6+1' && passengerCount <= 4 && selectedRoute.destination !== 'Waknaghat' && (
+                                                    <p style={{ color: '#10b981', fontSize: '11px', fontWeight: '700', marginTop: '4px', textAlign: 'right' }}>
+                                                        ✅ You get 6+1 car at 4+1 price!
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>
@@ -1770,7 +1802,7 @@ function FacultyDashboard() {
                                                 <button
                                                     key={num}
                                                     type="button"
-                                                    onClick={() => setPassengerCount(num)}
+                                                    onClick={() => handlePassengerCountChange(num)}
                                                     style={{
                                                         flex: 1,
                                                         minWidth: '44px',
@@ -1794,15 +1826,28 @@ function FacultyDashboard() {
                                             );
                                         })}
                                     </div>
+                                    {selectedVehicle === '6+1' && passengerCount <= 4 && selectedRoute && selectedRoute.destination !== 'Waknaghat' && (
+                                        <p style={{
+                                            color: '#10b981',
+                                            fontSize: '13px',
+                                            fontWeight: '700',
+                                            margin: '10px 0 4px 0',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px'
+                                        }}>
+                                            ✅ You get 6+1 car at 4+1 price!
+                                        </p>
+                                    )}
                                     <p style={{
                                         color: '#888888',
                                         fontSize: '12px',
-                                        margin: '10px 0 0 0',
+                                        margin: '6px 0 0 0',
                                         display: 'flex',
                                         alignItems: 'center',
                                         gap: '5px'
                                     }}>
-                                        ℹ️ Fare is same regardless of passenger count
+                                        ℹ️ Fare is based on your vehicle & passenger count selection
                                     </p>
                                 </div>
                             )}
