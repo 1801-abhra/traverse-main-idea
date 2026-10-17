@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import HimachalBackground from '../components/HimachalBackground';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -144,6 +144,8 @@ function StudentDashboard() {
   const activeRideRef = React.useRef(null);
   const studentLocationRef = React.useRef(null);
   const selectedVehicleRef = React.useRef(null);
+  const routeTargetRef = useRef('pickup');
+  const destCoordsForTrackingRef = useRef(null);
 
   React.useEffect(() => {
     if (activeRide && activeRide.status === 'searching') {
@@ -292,6 +294,10 @@ function StudentDashboard() {
       setMessage(`🚗 ${ride.driver.name} accepted your ride!`);
       showToast(`🚗 ${ride.driver.name} accepted your ride!`, 'accepted');
       getFullRoute(ride.pickup, ride.dropoff);
+      routeTargetRef.current = 'pickup';
+      const destRouteAccepted = ROUTES.find(r => r.destination === ride.dropoff);
+      destCoordsForTrackingRef.current = destRouteAccepted?.coords || 
+        (ride.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null);
     });
             socket.on('ride:cancelled', ({ rideId }) => {
       setSharedRides(prev => prev.filter(r => r._id?.toString() !== rideId?.toString()));
@@ -324,6 +330,7 @@ function StudentDashboard() {
       if (ride.status === 'ontheway') {
         setMessage('🚗 Driver is on the way!');
         showToast('🚗 Driver is on the way!', 'info');
+        routeTargetRef.current = 'destination';
       }
       if (ride.status === 'completed') {
         setMessage('✅ Ride completed! Please rate your experience.');
@@ -331,6 +338,8 @@ function StudentDashboard() {
         setReceiptRide(ride);
         showToast('✅ Ride completed! Please rate your experience.', 'success');
         setDriverLocation(null);
+        routeTargetRef.current = 'pickup';
+        destCoordsForTrackingRef.current = null;
       }
     });
     socket.on('ride:matched', ({ message, ride }) => {
@@ -342,7 +351,13 @@ function StudentDashboard() {
       if (lat !== undefined && lng !== undefined) {
         const driverCoords = [lat, lng];
         setDriverLocation(driverCoords);
-        const currentTarget = studentLocationRef.current || JUIT_COORDS;
+        let currentTarget;
+        if (routeTargetRef.current === 'destination' && 
+            destCoordsForTrackingRef.current) {
+          currentTarget = destCoordsForTrackingRef.current;
+        } else {
+          currentTarget = studentLocationRef.current || JUIT_COORDS;
+        }
         getRoute(driverCoords, currentTarget);
       }
     });
@@ -514,6 +529,8 @@ function StudentDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setActiveRide(null);
+      routeTargetRef.current = 'pickup';
+      destCoordsForTrackingRef.current = null;
       setFare(null);
       setSelectedVehicle(null);
       setSelectedRoute(null);
@@ -637,6 +654,15 @@ function StudentDashboard() {
       );
       if (res.data) {
         setActiveRide(res.data);
+        if (res.data && res.data.status === 'ontheway') {
+          routeTargetRef.current = 'destination';
+          const destRouteActive = ROUTES.find(r => 
+            r.destination === res.data.dropoff);
+          destCoordsForTrackingRef.current = destRouteActive?.coords || 
+            (res.data.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null);
+        } else {
+          routeTargetRef.current = 'pickup';
+        }
         setFare(res.data.fare);
       } else {
         // Ride completed or not found
@@ -722,6 +748,8 @@ function StudentDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setActiveRide(null);
+      routeTargetRef.current = 'pickup';
+      destCoordsForTrackingRef.current = null;
       setFare(null);
       setSelectedVehicle(null);
       setSelectedRoute(null);
