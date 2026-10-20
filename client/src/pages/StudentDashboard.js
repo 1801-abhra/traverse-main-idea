@@ -34,6 +34,22 @@ const ROUTES = [
     disc6: null,
     coords: [30.8826, 77.1490]
   },
+  {
+    destination: 'Resort Eutopia',
+    fare4: 250,
+    fare6: 350,
+    disc4: null,
+    disc6: null,
+    coords: [30.8900, 77.1550]
+  },
+  {
+    destination: 'Grub Hub',
+    fare4: 250,
+    fare6: 350,
+    disc4: null,
+    disc6: null,
+    coords: [30.8850, 77.1520]
+  },
   { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833] },
   { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734] },
   { destination: 'Kandaghat', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [30.9833, 77.1167] },
@@ -65,6 +81,7 @@ function StudentDashboard() {
   const [completedRide, setCompletedRide] = useState(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptRide, setReceiptRide] = useState(null);
+  // eslint-disable-next-line no-unused-vars
   const [sharedPassengers, setSharedPassengers] = useState([]);
   const [fullRouteCoords, setFullRouteCoords] = useState([]);
   const [studentLocation, setStudentLocation] = useState(null);
@@ -175,6 +192,7 @@ function StudentDashboard() {
         setSearchTimeout(null);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide?.status, activeRide?._id, activeRide?.createdAt]);
 
   React.useEffect(() => {
@@ -202,11 +220,27 @@ function StudentDashboard() {
   useEffect(() => {
     fetchActiveRide();
     const handleVisibilityChange = () => {
-      if (!document.hidden) fetchActiveRide();
+      if (!document.hidden) {
+        fetchActiveRide();
+        // If no active ride check if there's a completed ride pending rating
+        setTimeout(() => {
+          if (!activeRide && !completedRide) {
+            // Check last completed ride for rating
+            axios.get(`${API}/api/rides/last-completed`, 
+              { headers: { Authorization: `Bearer ${token}` } }
+            ).then(res => {
+              if (res.data && !res.data.rating) {
+                setCompletedRide(res.data);
+              }
+            }).catch(() => {});
+          }
+        }, 1000);
+      }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRide, completedRide]);
 
   useEffect(() => {
     if (activeRide && (activeRide.status === 'accepted' || activeRide.status === 'ontheway')) {
@@ -230,16 +264,36 @@ function StudentDashboard() {
 
       getFullRoute(activeRide.pickup, activeRide.dropoff);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide?.status, activeRide?._id]);
 
   useEffect(() => {
     if (socket) socket.disconnect();
     socket = io(API, {
-      transports: ['polling', 'websocket'],
+      transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000
     });
+
+    socket.on('connect', () => {
+      console.log('Socket connected/reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'student' });
+    });
+
+    socket.on('reconnect', () => {
+      console.log('Socket reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'student' });
+      // Also fetch latest state after reconnect
+      fetchActiveRide();
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('Socket disconnected:', reason);
+    });
+
     socket.emit('join', { userId: user._id, role: 'student' });
     requestNotificationPermission().then(fcmToken => {
       if (fcmToken) {
@@ -350,6 +404,7 @@ function StudentDashboard() {
       }
     });
     return () => socket.disconnect();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (selectedRoute?.destination === 'Waknaghat' && selectedVehicle) {
@@ -386,16 +441,23 @@ function StudentDashboard() {
     } else if (rideType === 'private') {
       setSharedRides([]);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rideType, selectedRoute]);
 
   // Auto-poll every 15 seconds as fallback for real-time updates
   useEffect(() => {
     const interval = setInterval(() => {
-      if (activeRide && activeRide.status !== 'completed' && activeRide.status !== 'cancelled') {
-        fetchActiveRide();
+      if (activeRide) {
+        if (activeRide.status === 'searching') {
+          fetchActiveRide(); // Poll every 3 seconds while searching
+        } else if (activeRide.status === 'accepted' || 
+                   activeRide.status === 'ontheway') {
+          fetchActiveRide(); // Poll every 3 seconds during ride
+        }
       }
-    }, 5000);
+    }, 3000); // 3 seconds
     return () => clearInterval(interval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide]);
 
   const bookRide = async (e) => {
@@ -572,6 +634,7 @@ function StudentDashboard() {
       }, 30000);
       return () => clearInterval(interval);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide, selectedVehicle]);
 
   // Recheck driver availability when student comes back to app
@@ -583,6 +646,7 @@ function StudentDashboard() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checkDriversAvailable = async (vehicleType) => {
@@ -617,18 +681,34 @@ function StudentDashboard() {
         }
         setFare(res.data.fare);
       } else {
-        // Only clear if no completed ride waiting for rating
-        if (!completedRide) {
-          setActiveRide(null);
+        // Ride completed or not found
+        // But check if we were in a completed state
+        if (activeRide && activeRide.status === 'completed') {
+          setCompletedRide(activeRide); // Save for rating
+        } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+          axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+            .then(res => {
+              if (res.data && !res.data.rating) {
+                setCompletedRide(res.data);
+              }
+            })
+            .catch(() => {});
         }
-      }
-    } catch (err) {
-      console.log('No active ride');
-      // Only clear if we are sure there is no active ride
-      // Do not clear if there was a network error
-      if (err.response && err.response.status === 404) {
         if (!completedRide) setActiveRide(null);
       }
+    } catch (err) {
+      if (activeRide && activeRide.status === 'completed') {
+        setCompletedRide(activeRide);
+      } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+        axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+          .then(res => {
+            if (res.data && !res.data.rating) {
+              setCompletedRide(res.data);
+            }
+          })
+          .catch(() => {});
+      }
+      if (!completedRide) setActiveRide(null);
     } finally {
       setPageLoading(false);
     }
@@ -649,7 +729,7 @@ function StudentDashboard() {
   };
   const leaveSharedRide = async () => {
     try {
-      const res = await axios.put(
+      await axios.put(
         `${API}/api/rides/leave-shared/${activeRide._id}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
@@ -757,6 +837,7 @@ function StudentDashboard() {
     completed: 'Ride Completed ✓',
     cancelled: 'Cancelled'
   };
+  // eslint-disable-next-line no-unused-vars
   const getWaknaFare = (base4, base6, vehicleType) => {
     const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
     const hour = checkTime.getHours();
@@ -1791,6 +1872,8 @@ function StudentDashboard() {
                   >
                     <option value='JUIT Campus, Waknaghat'>📍 JUIT Campus, Waknaghat</option>
                     <option value='Waknaghat'>Waknaghat</option>
+                    <option value='Resort Eutopia'>Resort Eutopia</option>
+                    <option value='Grub Hub'>Grub Hub</option>
                     <option value='Shoghi'>Shoghi</option>
                     <option value='Shimla'>Shimla</option>
                     <option value='Kandaghat'>Kandaghat</option>
