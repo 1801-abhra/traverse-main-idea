@@ -76,6 +76,191 @@ function FlyTo({ coords }) {
   return null;
 }
 
+// Robust coordinate resolver with exact and partial matching for all destinations
+const getDestinationCoordinates = (destinationName) => {
+  if (!destinationName) return null;
+  const name = destinationName.trim();
+
+  // 1. Exact match in ROUTES
+  const directMatch = ROUTES.find(r => r.destination === name || r.destination.toLowerCase() === name.toLowerCase());
+  if (directMatch?.coords) return directMatch.coords;
+
+  // 2. Exact fallback for key landmarks & routes
+  const lower = name.toLowerCase();
+  if (lower.includes('eutopia')) return [30.8900, 77.1550];
+  if (lower.includes('grub')) return [30.8850, 77.1520];
+  if (lower.includes('waknaghat') && !lower.includes('resort')) return [30.8826, 77.1490];
+  if (lower.includes('juit')) return JUIT_COORDS;
+  if (lower.includes('shoghi')) return [31.0167, 77.1833];
+  if (lower.includes('shimla')) return [31.1048, 77.1734];
+  if (lower.includes('kandaghat')) return [30.9833, 77.1167];
+  if (lower.includes('heritage')) return [30.9045, 77.0967];
+  if (lower.includes('solan')) return [30.9045, 77.0967];
+  if (lower.includes('chail')) return [30.9667, 77.2000];
+  if (lower.includes('sadhupul')) return [30.9500, 77.1667];
+  if (lower.includes('kufri')) return [31.0833, 77.2667];
+  if (lower.includes('mashobra')) return [31.1333, 77.2167];
+  if (lower.includes('tatapani')) return [31.2833, 77.2000];
+  if (lower.includes('narkanda')) return [31.4167, 77.4500];
+
+  // 3. Partial match in ROUTES
+  const partialMatch = ROUTES.find(r => 
+    r.destination.toLowerCase().includes(lower) || 
+    lower.includes(r.destination.toLowerCase())
+  );
+  if (partialMatch?.coords) return partialMatch.coords;
+
+  return null;
+};
+
+const getPickupCoordinates = (pickupName) => {
+  if (!pickupName) return JUIT_COORDS;
+  return getDestinationCoordinates(pickupName) || JUIT_COORDS;
+};
+
+// Smooth 60fps car marker interpolation between GPS updates (like Uber/Rapido)
+function SmoothCarMarker({ position, driverInfo }) {
+  const markerRef = React.useRef(null);
+  const animRef = React.useRef(null);
+  const currentCoordsRef = React.useRef(position);
+
+  const pLat = position ? position[0] : null;
+  const pLng = position ? position[1] : null;
+
+  React.useEffect(() => {
+    if (!position || !markerRef.current) return;
+    const prev = currentCoordsRef.current;
+
+    if (!prev) {
+      currentCoordsRef.current = position;
+      markerRef.current.setLatLng(position);
+      return;
+    }
+
+    const startLat = prev[0];
+    const startLng = prev[1];
+    const targetLat = position[0];
+    const targetLng = position[1];
+
+    const dist = Math.hypot(targetLat - startLat, targetLng - startLng);
+    if (dist < 0.000005 || dist > 0.02) {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+      currentCoordsRef.current = position;
+      markerRef.current.setLatLng(position);
+      return;
+    }
+
+    const duration = 3500;
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 2);
+
+      const curLat = startLat + (targetLat - startLat) * ease;
+      const curLng = startLng + (targetLng - startLng) * ease;
+
+      if (markerRef.current) {
+        markerRef.current.setLatLng([curLat, curLng]);
+      }
+      currentCoordsRef.current = [curLat, curLng];
+
+      if (progress < 1) {
+        animRef.current = requestAnimationFrame(step);
+      }
+    };
+
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    animRef.current = requestAnimationFrame(step);
+
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pLat, pLng]);
+
+  return (
+    <Marker
+      ref={markerRef}
+      position={position}
+      icon={L.divIcon({
+        html: `<div class="driver-marker-pulse" style="background:#e63946;color:#ffffff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;font-size:20px;box-shadow:0 3px 12px rgba(230,57,70,0.6);">🚗</div>`,
+        className: 'driver-smooth-marker',
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
+      })}
+    >
+      <Popup>
+        <b>{driverInfo?.name || 'Your Driver'}</b><br/>
+        {driverInfo?.vehicleNumber || ''}
+      </Popup>
+    </Marker>
+  );
+}
+
+// Uber-style Map Controller for auto-fit bounds and intelligent centering
+function ActiveRideMapController({ driverLocation, pickupCoords, dropoffCoords, rideStatus }) {
+  const map = useMap();
+  const prevStatusRef = React.useRef(rideStatus);
+  const hadDriverLocationRef = React.useRef(false);
+  const lastFitTimeRef = React.useRef(0);
+
+  const currentTargetCoords = (rideStatus === 'ontheway') 
+    ? (dropoffCoords || JUIT_COORDS)
+    : (pickupCoords || JUIT_COORDS);
+
+  const dLat = driverLocation ? driverLocation[0] : null;
+  const dLng = driverLocation ? driverLocation[1] : null;
+  const tLat = currentTargetCoords ? currentTargetCoords[0] : null;
+  const tLng = currentTargetCoords ? currentTargetCoords[1] : null;
+
+  React.useEffect(() => {
+    if (!map) return;
+
+    // Center on pickup point when driver accepts before first GPS fix
+    if (!driverLocation && pickupCoords) {
+      map.setView(pickupCoords, 15, { animate: true });
+      return;
+    }
+
+    if (driverLocation && currentTargetCoords) {
+      const isFirstDriverLoc = !hadDriverLocationRef.current;
+      const statusChanged = prevStatusRef.current !== rideStatus;
+      prevStatusRef.current = rideStatus;
+
+      const bounds = L.latLngBounds([driverLocation, currentTargetCoords]);
+      const now = Date.now();
+      const timeSinceLastFit = now - lastFitTimeRef.current;
+
+      let outOfView = false;
+      try {
+        const viewport = map.getBounds();
+        const driverVisible = viewport.contains(L.latLng(driverLocation));
+        const targetVisible = viewport.contains(L.latLng(currentTargetCoords));
+        outOfView = !driverVisible || !targetVisible;
+      } catch (e) {
+        outOfView = true;
+      }
+
+      if (isFirstDriverLoc || statusChanged || (outOfView && timeSinceLastFit > 6000)) {
+        hadDriverLocationRef.current = true;
+        lastFitTimeRef.current = now;
+
+        map.fitBounds(bounds, {
+          padding: [60, 60],
+          maxZoom: 16,
+          animate: true,
+          duration: 1.2
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dLat, dLng, tLat, tLng, rideStatus, map]);
+
+  return null;
+}
+
 function StudentDashboard() {
   const [booking, setBooking] = useState(false);
   const [completedRide, setCompletedRide] = useState(null);
@@ -311,9 +496,7 @@ function StudentDashboard() {
       showToast(`🚗 ${ride.driver.name} accepted your ride!`, 'accepted');
       getFullRoute(ride.pickup, ride.dropoff);
       routeTargetRef.current = 'pickup';
-      const destRouteAccepted = ROUTES.find(r => r.destination === ride.dropoff);
-      destCoordsForTrackingRef.current = destRouteAccepted?.coords || 
-        (ride.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null);
+      destCoordsForTrackingRef.current = getDestinationCoordinates(ride.dropoff);
     });
             socket.on('ride:cancelled', ({ rideId }) => {
       setSharedRides(prev => prev.filter(r => r._id?.toString() !== rideId?.toString()));
@@ -347,6 +530,7 @@ function StudentDashboard() {
         setMessage('🚗 Driver is on the way!');
         showToast('🚗 Driver is on the way!', 'info');
         routeTargetRef.current = 'destination';
+        destCoordsForTrackingRef.current = getDestinationCoordinates(ride.dropoff || activeRideRef.current?.dropoff);
       }
       if (ride.status === 'completed') {
         setMessage('✅ Ride completed! Please rate your experience.');
@@ -368,9 +552,11 @@ function StudentDashboard() {
         const driverCoords = [lat, lng];
         setDriverLocation(driverCoords);
         let currentTarget;
-        if (routeTargetRef.current === 'destination' && 
-            destCoordsForTrackingRef.current) {
-          currentTarget = destCoordsForTrackingRef.current;
+        if (routeTargetRef.current === 'destination') {
+          if (!destCoordsForTrackingRef.current && activeRideRef.current?.dropoff) {
+            destCoordsForTrackingRef.current = getDestinationCoordinates(activeRideRef.current.dropoff);
+          }
+          currentTarget = destCoordsForTrackingRef.current || JUIT_COORDS;
         } else {
           currentTarget = studentLocationRef.current || JUIT_COORDS;
         }
@@ -672,12 +858,12 @@ function StudentDashboard() {
         setActiveRide(res.data);
         if (res.data && res.data.status === 'ontheway') {
           routeTargetRef.current = 'destination';
-          const destRouteActive = ROUTES.find(r => 
-            r.destination === res.data.dropoff);
-          destCoordsForTrackingRef.current = destRouteActive?.coords || 
-            (res.data.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null);
+          destCoordsForTrackingRef.current = getDestinationCoordinates(res.data.dropoff);
         } else {
           routeTargetRef.current = 'pickup';
+          if (res.data?.dropoff) {
+            destCoordsForTrackingRef.current = getDestinationCoordinates(res.data.dropoff);
+          }
         }
         setFare(res.data.fare);
       } else {
@@ -867,6 +1053,10 @@ function StudentDashboard() {
         /* Smooth Uber-like car marker gliding */
         .driver-live-marker {
           transition: transform 1.2s cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+          will-change: transform;
+        }
+        .driver-smooth-marker {
+          transition: none !important;
           will-change: transform;
         }
         
@@ -1350,82 +1540,84 @@ function StudentDashboard() {
                 </div>
 
                 <div style={styles.mapWrapper}>
-                  <MapContainer
-                    center={driverLocation || (ROUTES.find(r => r.destination === activeRide.pickup)?.coords || JUIT_COORDS)}
-                    zoom={13}
-                    style={{ height: '300px', width: '100%' }}
-                  >
-                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  {(() => {
+                    const activePickupCoords = getPickupCoordinates(activeRide.pickup);
+                    const activeDropoffCoords = getDestinationCoordinates(activeRide.dropoff);
 
-                    {/* Overall Journey Dashed Reference Line (Pickup -> Dropoff) */}
-                    {fullRouteCoords.length > 0 && (
-                      <Polyline
-                        positions={fullRouteCoords}
-                        color='#888888'
-                        weight={3}
-                        opacity={0.5}
-                        dashArray='6 6'
-                      />
-                    )}
-
-                    {/* Live Active Driving Route Line */}
-                    {routeCoords.length > 0 && (
-                      <Polyline
-                        positions={routeCoords}
-                        color='#e63946'
-                        weight={5}
-                        opacity={0.9}
-                      />
-                    )}
-
-                    {/* Pickup Marker */}
-                    <Marker
-                      position={(ROUTES.find(r => r.destination === activeRide.pickup)?.coords || JUIT_COORDS)}
-                      icon={L.divIcon({
-                        html: `<div style="background:#10b981;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🟢 ${activeRide.pickup || 'Pickup'}</div>`,
-                        className: '',
-                        iconSize: [90, 26],
-                        iconAnchor: [45, 13]
-                      })}
-                    >
-                      <Popup>Pickup: {activeRide.pickup}</Popup>
-                    </Marker>
-
-                    {/* Destination Marker */}
-                    {(ROUTES.find(r => r.destination === activeRide.dropoff)?.coords || (activeRide.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null)) && (
-                      <Marker
-                        position={(ROUTES.find(r => r.destination === activeRide.dropoff)?.coords || (activeRide.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null))}
-                        icon={L.divIcon({
-                          html: `<div style="background:#ef4444;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🏁 ${activeRide.dropoff || 'Destination'}</div>`,
-                          className: '',
-                          iconSize: [90, 26],
-                          iconAnchor: [45, 13]
-                        })}
+                    return (
+                      <MapContainer
+                        center={activePickupCoords || JUIT_COORDS}
+                        zoom={14}
+                        style={{ height: '300px', width: '100%' }}
                       >
-                        <Popup>Destination: {activeRide.dropoff}</Popup>
-                      </Marker>
-                    )}
+                        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
-                    {/* Live Driver Car Marker */}
-                    {driverLocation ? (
-                      <Marker
-                        position={driverLocation}
-                        icon={L.divIcon({
-                          html: `<div class="driver-marker-pulse" style="background:#e63946;color:#ffffff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;font-size:20px;">🚗</div>`,
-                          className: 'driver-live-marker',
-                          iconSize: [40, 40],
-                          iconAnchor: [20, 20]
-                        })}
-                      >
-                        <Popup>
-                          <b>{activeRide.driver?.name || 'Your Driver'}</b><br/>
-                          {activeRide.driver?.vehicleNumber || ''}
-                        </Popup>
-                      </Marker>
-                    ) : null}
+                        {/* Overall Journey Dashed Reference Line (Pickup -> Dropoff) */}
+                        {fullRouteCoords.length > 0 && (
+                          <Polyline
+                            positions={fullRouteCoords}
+                            color='#888888'
+                            weight={3}
+                            opacity={0.5}
+                            dashArray='6 6'
+                          />
+                        )}
 
-                    <FlyTo coords={driverLocation || (ROUTES.find(r => r.destination === activeRide.pickup)?.coords || JUIT_COORDS)} />
-                  </MapContainer>
+                        {/* Live Active Driving Route Line (driver -> pickup in Phase 1, driver -> destination in Phase 2) */}
+                        {routeCoords.length > 0 && (
+                          <Polyline
+                            positions={routeCoords}
+                            color='#e63946'
+                            weight={5}
+                            opacity={0.9}
+                          />
+                        )}
+
+                        {/* Pickup Marker (Visible when approaching pickup, hidden once on the way) */}
+                        {activeRide.status !== 'ontheway' && activePickupCoords && (
+                          <Marker
+                            position={activePickupCoords}
+                            icon={L.divIcon({
+                              html: `<div style="background:#10b981;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🟢 ${activeRide.pickup || 'Pickup'}</div>`,
+                              className: '',
+                              iconSize: [90, 26],
+                              iconAnchor: [45, 13]
+                            })}
+                          >
+                            <Popup>Pickup: ${activeRide.pickup}</Popup>
+                          </Marker>
+                        )}
+
+                        {/* Destination Marker (Always prominent) */}
+                        {activeDropoffCoords && (
+                          <Marker
+                            position={activeDropoffCoords}
+                            icon={L.divIcon({
+                              html: `<div style="background:#ef4444;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🏁 ${activeRide.dropoff || 'Destination'}</div>`,
+                              className: '',
+                              iconSize: [90, 26],
+                              iconAnchor: [45, 13]
+                            })}
+                          >
+                            <Popup>Destination: ${activeRide.dropoff}</Popup>
+                          </Marker>
+                        )}
+
+                        {/* Live Smooth Car Marker */}
+                        {driverLocation ? (
+                          <SmoothCarMarker position={driverLocation} driverInfo={activeRide.driver} />
+                        ) : null}
+
+                        {/* Intelligent Map Controller (Auto-fit bounds & Smooth Center) */}
+                        <ActiveRideMapController
+                          driverLocation={driverLocation}
+                          pickupCoords={activePickupCoords}
+                          dropoffCoords={activeDropoffCoords}
+                          rideStatus={activeRide.status}
+                        />
+                      </MapContainer>
+                    );
+                  })()}
                 </div>
                 {!driverLocation && (
                   <div style={{ background: 'rgba(230, 57, 70, 0.1)', border: '1px solid rgba(230, 57, 70, 0.3)', borderRadius: '8px', padding: '8px 12px', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
