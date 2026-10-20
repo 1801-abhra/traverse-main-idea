@@ -32,7 +32,7 @@ const ROUTES = [
     fare6: getNightSurgeFare(300),
     disc4: null,
     disc6: null,
-    coords: [30.8826, 77.1490]
+    coords: [31.0090935, 77.0882176]
   },
   {
     destination: 'Resort Eutopia',
@@ -40,7 +40,7 @@ const ROUTES = [
     fare6: 350,
     disc4: null,
     disc6: null,
-    coords: [30.8900, 77.1550]
+    coords: [31.0087262, 77.0965670]
   },
   {
     destination: 'Grub Hub',
@@ -48,7 +48,7 @@ const ROUTES = [
     fare6: 350,
     disc4: null,
     disc6: null,
-    coords: [30.8850, 77.1520]
+    coords: [31.0035513, 77.0877388]
   },
   { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833] },
   { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734] },
