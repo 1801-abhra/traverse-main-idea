@@ -1550,7 +1550,11 @@ function StudentDashboard() {
                         zoom={14}
                         style={{ height: '300px', width: '100%' }}
                       >
-                        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                        <TileLayer
+  url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=913a6bba-f105-470a-a701-aecb63346c8e"
+  attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
+  maxZoom={20}
+/>
 
                         {/* Overall Journey Dashed Reference Line (Pickup -> Dropoff) */}
                         {fullRouteCoords.length > 0 && (
@@ -2145,7 +2149,11 @@ function StudentDashboard() {
                       zoom={11}
                       style={{ height: '200px', width: '100%' }}
                     >
-                      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                      <TileLayer
+  url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png?api_key=913a6bba-f105-470a-a701-aecb63346c8e"
+  attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
+  maxZoom={20}
+/>
                       <Marker position={JUIT_COORDS}>
                         <Popup>📍 JUIT Campus (Pickup)</Popup>
                       </Marker>
