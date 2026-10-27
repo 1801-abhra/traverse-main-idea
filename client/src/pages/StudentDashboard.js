@@ -32,7 +32,8 @@ const ROUTES = [
     fare6: getNightSurgeFare(300),
     disc4: null,
     disc6: null,
-    coords: [31.0090935, 77.0882176]
+    coords: [31.0090935, 77.0882176],
+    roadDistance: 3
   },
   {
     destination: 'Resort Eutopia',
@@ -40,7 +41,8 @@ const ROUTES = [
     fare6: 350,
     disc4: null,
     disc6: null,
-    coords: [31.0087262, 77.0965670]
+    coords: [31.0087262, 77.0965670],
+    roadDistance: 4
   },
   {
     destination: 'Grub Hub',
@@ -48,35 +50,36 @@ const ROUTES = [
     fare6: 350,
     disc4: null,
     disc6: null,
-    coords: [31.0035513, 77.0877388]
+    coords: [31.0035513, 77.0877388],
+    roadDistance: 5
   },
-  { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833] },
-  { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734] },
-  { destination: 'Kandaghat', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [30.9833, 77.1167] },
-  { destination: 'Solan', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [30.9045, 77.0967] },
-  { destination: 'Heritage Park Solan', fare4: 1500, fare6: 1800, disc4: 1350, disc6: 1620, coords: [30.9045, 77.0967] },
-  { destination: 'Chail', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [30.9667, 77.2000] },
-  { destination: 'Sadhupul', fare4: 1400, fare6: 1800, disc4: 1260, disc6: 1620, coords: [30.9500, 77.1667] },
-  { destination: 'Kufri', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.0833, 77.2667] },
-  { destination: 'Mashobra', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.1333, 77.2167] },
-  { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000] },
-  { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500] },
-  { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490] },
-  { destination: 'Kalka', fare4: 2400, fare6: 3100, disc4: 2160, disc6: 2790, coords: [30.8384, 76.9479] },
-  { destination: 'Kasauli', fare4: 1800, fare6: 2400, disc4: 1620, disc6: 2160, coords: [30.8993, 76.9618] },
-  { destination: 'Chandigarh Railway Station', fare4: 3300, fare6: 4300, disc4: 2970, disc6: 3870, coords: [30.7333, 76.7794] },
-  { destination: 'Chandigarh Sector 43', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7046, 76.7179] },
-  { destination: 'Chandigarh Sector 17', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7411, 76.7830] },
-  { destination: 'Mohali Airport', fare4: 4050, fare6: 5300, disc4: 3645, disc6: 4770, coords: [30.6735, 76.7885] },
-  { destination: 'Ambala Railway Station', fare4: 4700, fare6: 6100, disc4: 4230, disc6: 5490, coords: [30.3782, 76.7767] },
-  { destination: 'Amritsar', fare4: 10500, fare6: 13700, disc4: 9450, disc6: 12330, coords: [31.6340, 74.8723] },
-  { destination: 'Gurgaon', fare4: 11700, fare6: 15500, disc4: 10530, disc6: 13950, coords: [28.4595, 77.0266] },
-  { destination: 'Delhi', fare4: 11500, fare6: 15100, disc4: 10350, disc6: 13590, coords: [28.6139, 77.2090] },
-  { destination: 'Patiala', fare4: 5000, fare6: 6500, disc4: 4500, disc6: 5850, coords: [30.3398, 76.3869] },
-  { destination: 'Manali', fare4: 8600, fare6: 11400, disc4: 7740, disc6: 10260, coords: [32.2396, 77.1887] },
-  { destination: 'Mandi', fare4: 4900, fare6: 6500, disc4: 4410, disc6: 5850, coords: [31.7085, 76.9318] },
-  { destination: 'Hamirpur', fare4: 4800, fare6: 6400, disc4: 4320, disc6: 5760, coords: [31.6862, 76.5215] },
-  { destination: 'Haridwar', fare4: 9000, fare6: 11800, disc4: 8100, disc6: 10620, coords: [29.9457, 78.1642] },
+  { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833], roadDistance: 45 },
+  { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734], roadDistance: 24 },
+  { destination: 'Kandaghat', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [30.9833, 77.1167], roadDistance: 12 },
+  { destination: 'Solan', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [30.9045, 77.0967], roadDistance: 45 },
+  { destination: 'Heritage Park Solan', fare4: 1500, fare6: 1800, disc4: 1350, disc6: 1620, coords: [30.9045, 77.0967], roadDistance: 47 },
+  { destination: 'Chail', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [30.9667, 77.2000], roadDistance: 45 },
+  { destination: 'Sadhupul', fare4: 1400, fare6: 1800, disc4: 1260, disc6: 1620, coords: [30.9500, 77.1667], roadDistance: 35 },
+  { destination: 'Kufri', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.0833, 77.2667], roadDistance: 45 },
+  { destination: 'Mashobra', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.1333, 77.2167], roadDistance: 30 },
+  { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000], roadDistance: 55 },
+  { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500], roadDistance: 65 },
+  { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490], roadDistance: 0 },
+  { destination: 'Kalka', fare4: 2400, fare6: 3100, disc4: 2160, disc6: 2790, coords: [30.8384, 76.9479], roadDistance: 140 },
+  { destination: 'Kasauli', fare4: 1800, fare6: 2400, disc4: 1620, disc6: 2160, coords: [30.8993, 76.9618], roadDistance: 120 },
+  { destination: 'Chandigarh Railway Station', fare4: 3300, fare6: 4300, disc4: 2970, disc6: 3870, coords: [30.7333, 76.7794], roadDistance: 200 },
+  { destination: 'Chandigarh Sector 43', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7046, 76.7179], roadDistance: 220 },
+  { destination: 'Chandigarh Sector 17', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7411, 76.7830], roadDistance: 220 },
+  { destination: 'Mohali Airport', fare4: 4050, fare6: 5300, disc4: 3645, disc6: 4770, coords: [30.6735, 76.7885], roadDistance: 250 },
+  { destination: 'Ambala Railway Station', fare4: 4700, fare6: 6100, disc4: 4230, disc6: 5490, coords: [30.3782, 76.7767], roadDistance: 280 },
+  { destination: 'Amritsar', fare4: 10500, fare6: 13700, disc4: 9450, disc6: 12330, coords: [31.6340, 74.8723], roadDistance: 660 },
+  { destination: 'Gurgaon', fare4: 11700, fare6: 15500, disc4: 10530, disc6: 13950, coords: [28.4595, 77.0266], roadDistance: 740 },
+  { destination: 'Delhi', fare4: 11500, fare6: 15100, disc4: 10350, disc6: 13590, coords: [28.6139, 77.2090], roadDistance: 720 },
+  { destination: 'Patiala', fare4: 5000, fare6: 6500, disc4: 4500, disc6: 5850, coords: [30.3398, 76.3869], roadDistance: 300 },
+  { destination: 'Manali', fare4: 8600, fare6: 11400, disc4: 7740, disc6: 10260, coords: [32.2396, 77.1887], roadDistance: 560 },
+  { destination: 'Mandi', fare4: 4900, fare6: 6500, disc4: 4410, disc6: 5850, coords: [31.7085, 76.9318], roadDistance: 320 },
+  { destination: 'Hamirpur', fare4: 4800, fare6: 6400, disc4: 4320, disc6: 5760, coords: [31.6862, 76.5215], roadDistance: 300 },
+  { destination: 'Haridwar', fare4: 9000, fare6: 11800, disc4: 8100, disc6: 10620, coords: [29.9457, 78.1642], roadDistance: 560 },
 ];
 
 const JUIT_COORDS = [30.8826, 77.1490];
@@ -2409,7 +2412,11 @@ function StudentDashboard() {
                 <div style={styles.inputGroup}>
                   <div style={styles.routeHeader}>
                     <label style={styles.label}>ROUTE PREVIEW</label>
-                    {distance && <span style={styles.distanceBadge}>~{distance} km</span>}
+                    {selectedRoute?.roadDistance > 0 && (
+  <span style={styles.distanceBadge}>
+    ~{selectedRoute.roadDistance} km
+  </span>
+)}
                   </div>
                   <div style={styles.mapWrapper}>
                     <MapContainer
