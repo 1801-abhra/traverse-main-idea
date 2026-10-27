@@ -62,6 +62,21 @@ const ROUTES = [
   { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000] },
   { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500] },
   { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490] },
+  { destination: 'Kalka', fare4: 2400, fare6: 3100, disc4: 2160, disc6: 2790, coords: [30.8384, 76.9479] },
+  { destination: 'Kasauli', fare4: 1800, fare6: 2400, disc4: 1620, disc6: 2160, coords: [30.8993, 76.9618] },
+  { destination: 'Chandigarh Railway Station', fare4: 3300, fare6: 4300, disc4: 2970, disc6: 3870, coords: [30.7333, 76.7794] },
+  { destination: 'Chandigarh Sector 43', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7046, 76.7179] },
+  { destination: 'Chandigarh Sector 17', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7411, 76.7830] },
+  { destination: 'Mohali Airport', fare4: 4050, fare6: 5300, disc4: 3645, disc6: 4770, coords: [30.6735, 76.7885] },
+  { destination: 'Ambala Railway Station', fare4: 4700, fare6: 6100, disc4: 4230, disc6: 5490, coords: [30.3782, 76.7767] },
+  { destination: 'Amritsar', fare4: 10500, fare6: 13700, disc4: 9450, disc6: 12330, coords: [31.6340, 74.8723] },
+  { destination: 'Gurgaon', fare4: 11700, fare6: 15500, disc4: 10530, disc6: 13950, coords: [28.4595, 77.0266] },
+  { destination: 'Delhi', fare4: 11500, fare6: 15100, disc4: 10350, disc6: 13590, coords: [28.6139, 77.2090] },
+  { destination: 'Patiala', fare4: 5000, fare6: 6500, disc4: 4500, disc6: 5850, coords: [30.3398, 76.3869] },
+  { destination: 'Manali', fare4: 8600, fare6: 11400, disc4: 7740, disc6: 10260, coords: [32.2396, 77.1887] },
+  { destination: 'Mandi', fare4: 4900, fare6: 6500, disc4: 4410, disc6: 5850, coords: [31.7085, 76.9318] },
+  { destination: 'Hamirpur', fare4: 4800, fare6: 6400, disc4: 4320, disc6: 5760, coords: [31.6862, 76.5215] },
+  { destination: 'Haridwar', fare4: 9000, fare6: 11800, disc4: 8100, disc6: 10620, coords: [29.9457, 78.1642] },
 ];
 
 const JUIT_COORDS = [30.8826, 77.1490];
@@ -87,9 +102,9 @@ const getDestinationCoordinates = (destinationName) => {
 
   // 2. Exact fallback for key landmarks & routes
   const lower = name.toLowerCase();
-  if (lower.includes('eutopia')) return [30.8900, 77.1550];
-  if (lower.includes('grub')) return [30.8850, 77.1520];
-  if (lower.includes('waknaghat') && !lower.includes('resort')) return [30.8826, 77.1490];
+  if (lower.includes('eutopia')) return [31.0087262, 77.0965670];
+  if (lower.includes('grub')) return [31.0035513, 77.0877388];
+  if (lower.includes('waknaghat') && !lower.includes('resort')) return [31.0090935, 77.0882176];
   if (lower.includes('juit')) return JUIT_COORDS;
   if (lower.includes('shoghi')) return [31.0167, 77.1833];
   if (lower.includes('shimla')) return [31.1048, 77.1734];
@@ -297,6 +312,55 @@ function StudentDashboard() {
   const [fare, setFare] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
   const [selectedRoute, setSelectedRoute] = useState(null);
+  const [destSearch, setDestSearch] = useState('');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const destDropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!selectedRoute) {
+      setDestSearch('');
+    }
+  }, [selectedRoute]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (destDropdownRef.current && !destDropdownRef.current.contains(e.target)) {
+        setIsSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, []);
+
+  const handleSelectDestination = (destName) => {
+    const route = ROUTES.find(r => r.destination === destName);
+    setSelectedRoute(route || null);
+    setSelectedVehicle(null);
+    setPassengerCount(1);
+    setFare(null);
+    if (route) {
+      setDestCoords(route.coords);
+      setMapCenter(route.coords);
+      setDistance(calculateDistance(JUIT_COORDS, route.coords));
+      if (rideType === 'shared') {
+        const pickup = selectedPickup || 'JUIT Campus, Waknaghat';
+        const dropoff = route.destination;
+        axios.get(
+          `${API}/api/rides/shared/available?pickup=${encodeURIComponent(pickup)}&dropoff=${encodeURIComponent(dropoff)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        ).then(res => setSharedRides(res.data))
+          .catch(err => console.log('Failed to fetch shared rides'));
+      }
+    } else {
+      setDestCoords(null);
+      setDistance(null);
+      setSharedRides([]);
+    }
+  };
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [passengerCount, setPassengerCount] = useState(1);
 
@@ -2081,59 +2145,254 @@ function StudentDashboard() {
                     <option value='Mashobra'>Mashobra</option>
                     <option value='Tatapani'>Tatapani</option>
                     <option value='Narkanda'>Narkanda</option>
+      <option value='Kalka'>Kalka</option>
+      <option value='Kasauli'>Kasauli</option>
+      <option value='Chandigarh Railway Station'>Chandigarh Railway Station</option>
+      <option value='Chandigarh Sector 43'>Chandigarh Sector 43</option>
+      <option value='Chandigarh Sector 17'>Chandigarh Sector 17</option>
+      <option value='Mohali Airport'>Mohali Airport</option>
+      <option value='Ambala Railway Station'>Ambala Railway Station</option>
+      <option value='Amritsar'>Amritsar</option>
+      <option value='Gurgaon'>Gurgaon</option>
+      <option value='Delhi'>Delhi</option>
+      <option value='Patiala'>Patiala</option>
+      <option value='Manali'>Manali</option>
+      <option value='Mandi'>Mandi</option>
+      <option value='Hamirpur'>Hamirpur</option>
+      <option value='Haridwar'>Haridwar</option>
                   </select>
                 </div>
               </div>
 
-              {/* Destination Selector */}
+              {/* Destination Selector - Hybrid UI */}
               <div style={styles.inputGroup}>
                 <label style={styles.label}>DROP-OFF DESTINATION</label>
-                <div style={styles.selectWrapper}>
-                  <select
-                    className="traverse-select"
-                    style={styles.select}
-                    value={selectedRoute ? selectedRoute.destination : ''}
-                    onChange={e => {
-                      const route = ROUTES.find(r => r.destination === e.target.value);
-                      setSelectedRoute(route || null);
-                      setSelectedVehicle(null);
-                      setPassengerCount(1);
-                      setFare(null);
-                      if (route) {
-                        setDestCoords(route.coords);
-                        setMapCenter(route.coords);
-                        setDistance(calculateDistance(JUIT_COORDS, route.coords));
-                        // Fetch shared rides with new route immediately
-                        if (rideType === 'shared') {
-                          const pickup = selectedPickup || 'JUIT Campus, Waknaghat';
-                          const dropoff = route.destination;
-                          axios.get(
-                            `${API}/api/rides/shared/available?pickup=${encodeURIComponent(pickup)}&dropoff=${encodeURIComponent(dropoff)}`,
-                            { headers: { Authorization: `Bearer ${token}` } }
-                          ).then(res => setSharedRides(res.data))
-                            .catch(err => console.log('Failed to fetch shared rides'));
-                        }
-                      } else {
-                        setDestCoords(null);
-                        setDistance(null);
-                        setSharedRides([]); // Clear shared rides when destination cleared
-                      }
-                    }}
-                    required
-                  >
-                    <option value=''>Choose destination...</option>
-                    {ROUTES.filter(r => {
-                      if (selectedPickup === 'JUIT Campus, Waknaghat') {
-                        return r.destination !== 'JUIT Campus, Waknaghat';
-                      }
-                      return r.destination === 'JUIT Campus, Waknaghat';
-                    }).map(route => (
-                      <option key={route.destination} value={route.destination}>
-                        {route.destination}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+
+                {(() => {
+                  const availableRoutes = ROUTES.filter(r => {
+                    if (selectedPickup === 'JUIT Campus, Waknaghat') {
+                      return r.destination !== 'JUIT Campus, Waknaghat';
+                    }
+                    return r.destination === 'JUIT Campus, Waknaghat';
+                  });
+
+                  const NEARBY_DESTINATIONS = ['Waknaghat', 'Resort Eutopia', 'Grub Hub'];
+                  const nearbyRoutes = availableRoutes.filter(r => NEARBY_DESTINATIONS.includes(r.destination));
+                  const isOtherSelected = selectedRoute && !NEARBY_DESTINATIONS.includes(selectedRoute.destination);
+
+                  const filteredSearchResults = availableRoutes.filter(r => {
+                    const q = destSearch.trim().toLowerCase();
+                    if (!q) {
+                      return !NEARBY_DESTINATIONS.includes(r.destination);
+                    }
+                    return r.destination.toLowerCase().includes(q);
+                  });
+
+                  return (
+                    <>
+                      {/* PART A - Nearby locations (quick tap cards) */}
+                      {nearbyRoutes.length > 0 && (
+                        <div style={{ marginBottom: '14px' }}>
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            margin: '4px 0 8px 0',
+                            fontSize: '11px',
+                            color: '#9ca3af',
+                            fontWeight: '700',
+                            letterSpacing: '1px',
+                            textTransform: 'uppercase'
+                          }}>
+                            <span style={{ color: '#ef4444' }}>●</span>
+                            <span>Nearby</span>
+                            <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                          </div>
+
+                          <div style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '8px'
+                          }}>
+                            {nearbyRoutes.map(item => {
+                              const isSelected = selectedRoute?.destination === item.destination;
+                              return (
+                                <button
+                                  key={item.destination}
+                                  type="button"
+                                  onClick={() => {
+                                    handleSelectDestination(item.destination);
+                                    setDestSearch('');
+                                    setIsSearchOpen(false);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '8px 14px',
+                                    borderRadius: '20px',
+                                    fontSize: '13px',
+                                    fontWeight: isSelected ? '700' : '500',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s ease',
+                                    outline: 'none',
+                                    background: isSelected ? 'rgba(230, 57, 70, 0.25)' : '#1a1a1a',
+                                    border: isSelected ? '1.5px solid #e63946' : '1px solid #2e2e2e',
+                                    color: isSelected ? '#ffffff' : '#d1d5db',
+                                    boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none',
+                                    userSelect: 'none'
+                                  }}
+                                >
+                                  <span>📍</span>
+                                  <span>{item.destination}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* PART B - Searchable dropdown for other locations */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        margin: '2px 0 8px 0',
+                        fontSize: '11px',
+                        color: '#9ca3af',
+                        fontWeight: '700',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase'
+                      }}>
+                        <span style={{ color: '#9ca3af' }}>◆</span>
+                        <span>{nearbyRoutes.length > 0 ? 'Other Destinations' : 'Destinations'}</span>
+                        <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                      </div>
+
+                      <div ref={destDropdownRef} style={{ position: 'relative' }}>
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                          <input
+                            type="text"
+                            placeholder="🔍 Search destination..."
+                            value={destSearch || (isOtherSelected ? selectedRoute.destination : '')}
+                            onChange={e => {
+                              setDestSearch(e.target.value);
+                              setIsSearchOpen(true);
+                            }}
+                            onFocus={() => {
+                              setIsSearchOpen(true);
+                            }}
+                            style={{
+                              ...styles.select,
+                              paddingRight: (destSearch || isOtherSelected) ? '38px' : '15px',
+                              border: isOtherSelected && !isSearchOpen ? '1.5px solid #e63946' : (isSearchOpen ? '1px solid #ef4444' : '1px solid #2e2e2e'),
+                              background: isOtherSelected && !isSearchOpen ? 'rgba(230, 57, 70, 0.12)' : '#1a1a1a',
+                              boxShadow: isSearchOpen ? '0 0 10px rgba(230, 57, 70, 0.2)' : 'none'
+                            }}
+                          />
+                          {(destSearch || isOtherSelected) && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDestSearch('');
+                                handleSelectDestination('');
+                                setIsSearchOpen(false);
+                              }}
+                              style={{
+                                position: 'absolute',
+                                right: '10px',
+                                background: 'none',
+                                border: 'none',
+                                color: '#9ca3af',
+                                fontSize: '16px',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1
+                              }}
+                              title="Clear selection"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Searchable dropdown list */}
+                        {isSearchOpen && (
+                          <div style={{
+                            position: 'absolute',
+                            top: 'calc(100% + 6px)',
+                            left: 0,
+                            right: 0,
+                            background: '#141414',
+                            border: '1px solid #333333',
+                            borderRadius: '12px',
+                            maxHeight: '220px',
+                            overflowY: 'auto',
+                            zIndex: 100,
+                            boxShadow: '0 12px 30px rgba(0, 0, 0, 0.85)'
+                          }}>
+                            {filteredSearchResults.length > 0 ? (
+                              filteredSearchResults.map(route => {
+                                const isSelected = selectedRoute?.destination === route.destination;
+                                return (
+                                  <div
+                                    key={route.destination}
+                                    onClick={() => {
+                                      handleSelectDestination(route.destination);
+                                      setDestSearch(route.destination);
+                                      setIsSearchOpen(false);
+                                    }}
+                                    style={{
+                                      padding: '11px 14px',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                                      background: isSelected ? 'rgba(230, 57, 70, 0.2)' : 'transparent',
+                                      color: isSelected ? '#ef4444' : '#ffffff',
+                                      fontWeight: isSelected ? '700' : '500',
+                                      fontSize: '13px',
+                                      transition: 'background 0.15s ease'
+                                    }}
+                                    onMouseEnter={e => {
+                                      if (!isSelected) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
+                                    }}
+                                    onMouseLeave={e => {
+                                      if (!isSelected) e.currentTarget.style.background = 'transparent';
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                      <span style={{ fontSize: '12px', color: '#9ca3af' }}>🏁</span>
+                                      <span>{route.destination}</span>
+                                    </div>
+                                    <span style={{ fontSize: '11px', color: '#9ca3af', fontWeight: '600' }}>
+                                      ₹{route.disc4 || route.fare4}
+                                    </span>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div style={{
+                                padding: '16px',
+                                textAlign: 'center',
+                                color: '#9ca3af',
+                                fontSize: '13px'
+                              }}>
+                                No matching destinations
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Route Map Preview */}
