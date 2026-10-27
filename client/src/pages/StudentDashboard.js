@@ -331,7 +331,24 @@ function StudentDashboard() {
   }, []);
 
   const handleSelectDestination = (destName) => {
-    const route = ROUTES.find(r => r.destination === destName);
+    let route = ROUTES.find(r => r.destination === destName);
+    if (selectedPickup !== 'JUIT Campus, Waknaghat' && destName === 'JUIT Campus, Waknaghat') {
+      const reverseRoute = ROUTES.find(r => r.destination === selectedPickup);
+      if (reverseRoute) {
+        route = {
+          ...route,
+          destination: 'JUIT Campus, Waknaghat',
+          fare4: reverseRoute.fare4,
+          disc4: reverseRoute.disc4,
+          fare6: reverseRoute.fare6,
+          disc6: reverseRoute.disc6,
+          coords: JUIT_COORDS,
+          roadDistance: reverseRoute.roadDistance,
+          isReverse: true,
+          originalPickup: selectedPickup
+        };
+      }
+    }
     setSelectedRoute(route || null);
     setSelectedVehicle(null);
     setPassengerCount(1);
@@ -361,7 +378,7 @@ function StudentDashboard() {
   const handlePassengerCountChange = (count) => {
     setPassengerCount(count);
     if (selectedVehicle === '6+1' && selectedRoute) {
-      if (selectedRoute.destination === 'Waknaghat') {
+      if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
         const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
         const hour = checkTime.getHours();
         const isNight = hour >= 21 || hour < 7;
@@ -651,7 +668,7 @@ function StudentDashboard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (selectedRoute?.destination === 'Waknaghat' && selectedVehicle) {
+    if ((selectedRoute?.destination === 'Waknaghat' || (selectedRoute?.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) && selectedVehicle) {
       const checkTime = isScheduled && scheduledTime ? 
         new Date(scheduledTime) : new Date();
       const hour = checkTime.getHours();
@@ -724,7 +741,7 @@ function StudentDashboard() {
 
     setBooking(true);
     let finalFare = fare;
-    if (selectedRoute.destination === 'Waknaghat') {
+    if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
       const checkTime = isScheduled && scheduledTime ? 
         new Date(scheduledTime) : new Date();
       const hour = checkTime.getHours();
@@ -736,6 +753,16 @@ function StudentDashboard() {
         finalFare = passengerCount <= 4 
           ? (isNight ? 300 : 200)
           : (isNight ? 450 : 300);
+      }
+    } else {
+      if (!finalFare || finalFare <= 0) {
+        if (selectedVehicle === '4+1') {
+          finalFare = selectedRoute.disc4 || selectedRoute.fare4;
+        } else if (selectedVehicle === '6+1') {
+          finalFare = passengerCount <= 4 
+            ? (selectedRoute.disc4 || selectedRoute.fare4)
+            : (selectedRoute.disc6 || selectedRoute.fare6);
+        }
       }
     }
 
@@ -2168,6 +2195,21 @@ function StudentDashboard() {
                       return r.destination !== 'JUIT Campus, Waknaghat';
                     }
                     return r.destination === 'JUIT Campus, Waknaghat';
+                  }).map(r => {
+                    if (selectedPickup !== 'JUIT Campus, Waknaghat' && r.destination === 'JUIT Campus, Waknaghat') {
+                      const reverseRoute = ROUTES.find(x => x.destination === selectedPickup);
+                      if (reverseRoute) {
+                        return {
+                          ...r,
+                          fare4: reverseRoute.fare4,
+                          disc4: reverseRoute.disc4,
+                          fare6: reverseRoute.fare6,
+                          disc6: reverseRoute.disc6,
+                          roadDistance: reverseRoute.roadDistance
+                        };
+                      }
+                    }
+                    return r;
                   });
 
                   const NEARBY_DESTINATIONS = ['Waknaghat', 'Resort Eutopia', 'Grub Hub'];
@@ -2454,7 +2496,7 @@ function StudentDashboard() {
                         if (passengerCount > 4) {
                           setPassengerCount(4);
                         }
-                        if (selectedRoute.destination === 'Waknaghat') {
+                        if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
                           const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                           const hour = checkTime.getHours();
                           setFare((hour >= 21 || hour < 7) ? 300 : 200);
@@ -2506,7 +2548,7 @@ function StudentDashboard() {
                         <p style={styles.vehicleSeats}>Sporty & fast campus ride</p>
                       </div>
                       <div style={styles.vehicleFare}>
-                        {selectedRoute.destination === 'Waknaghat' ? (
+                        {selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat') ? (
                           <span style={styles.discountedFare}>
                             ₹{(() => {
                               const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
@@ -2531,7 +2573,7 @@ function StudentDashboard() {
                       onClick={() => {
                         setSelectedVehicle('6+1');
                         checkDriversAvailable('6+1');
-                        if (selectedRoute.destination === 'Waknaghat') {
+                        if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
                           const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                           const hour = checkTime.getHours();
                           const isNight = hour >= 21 || hour < 7;
@@ -2596,7 +2638,7 @@ function StudentDashboard() {
                         <p style={styles.vehicleSeats}>Tall & spacious for groups</p>
                       </div>
                       <div style={styles.vehicleFare}>
-                        {selectedRoute.destination === 'Waknaghat' ? (
+                        {selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat') ? (
                           <span style={styles.discountedFare}>
                             ₹{(() => {
                               const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
