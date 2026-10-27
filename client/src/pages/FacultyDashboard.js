@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import HimachalBackground from '../components/HimachalBackground';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -133,31 +133,22 @@ function FacultyDashboard() {
     const [fullRouteCoords, setFullRouteCoords] = useState([]);
     const [driverDistance, setDriverDistance] = useState(null);
     const [selectedRoute, setSelectedRoute] = useState(null);
-    const [destSearch, setDestSearch] = useState('');
-    const [isSearchOpen, setIsSearchOpen] = useState(false);
-    const destDropdownRef = useRef(null);
+  const [searchText, setSearchText] = useState('');
+  const [showSearchResults, setShowSearchResults] = useState(false);
 
-    useEffect(() => {
-        if (!selectedRoute) {
-            setDestSearch('');
-        }
-    }, [selectedRoute]);
+  useEffect(() => {
+    if (!selectedRoute) {
+      setSearchText('');
+    }
+  }, [selectedRoute]);
 
-    useEffect(() => {
-        const handleClickOutside = (e) => {
-            if (destDropdownRef.current && !destDropdownRef.current.contains(e.target)) {
-                setIsSearchOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('touchstart', handleClickOutside);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('touchstart', handleClickOutside);
-        };
-    }, []);
+  useEffect(() => {
+    const handleClickOutside = () => setShowSearchResults(false);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
 
-    const handleSelectDestination = (destName) => {
+  const handleSelectDestination = (destName) => {
         const route = ROUTES.find(r => r.destination === destName);
         setSelectedRoute(route || null);
         setSelectedVehicle(null);
@@ -1705,237 +1696,255 @@ function FacultyDashboard() {
                             </div>
 
                             {/* Destination Selector - Hybrid UI */}
-                            <div style={styles.inputGroup}>
-                                <label style={styles.label}>DROP-OFF DESTINATION</label>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>DROP-OFF DESTINATION</label>
 
-                                {(() => {
-                                    const availableRoutes = ROUTES.filter(r => {
-                                        if (selectedPickup === 'JUIT Campus, Waknaghat') {
-                                            return r.destination !== 'JUIT Campus, Waknaghat';
-                                        }
-                                        return r.destination === 'JUIT Campus, Waknaghat';
-                                    });
+                {(() => {
+                  const availableRoutes = ROUTES.filter(r => {
+                    if (selectedPickup === 'JUIT Campus, Waknaghat') {
+                      return r.destination !== 'JUIT Campus, Waknaghat';
+                    }
+                    return r.destination === 'JUIT Campus, Waknaghat';
+                  });
 
-                                    const NEARBY_DESTINATIONS = ['Waknaghat', 'Resort Eutopia', 'Grub Hub'];
-                                    const nearbyRoutes = availableRoutes.filter(r => NEARBY_DESTINATIONS.includes(r.destination));
-                                    const isOtherSelected = selectedRoute && !NEARBY_DESTINATIONS.includes(selectedRoute.destination);
+                  const NEARBY_DESTINATIONS = ['Waknaghat', 'Resort Eutopia', 'Grub Hub'];
+                  const nearbyRoutes = availableRoutes.filter(r => NEARBY_DESTINATIONS.includes(r.destination));
+                  const isOtherSelected = selectedRoute && !NEARBY_DESTINATIONS.includes(selectedRoute.destination);
 
-                                    const filteredSearchResults = availableRoutes.filter(r => {
-                                        const q = destSearch.trim().toLowerCase();
-                                        if (!q) {
-                                            return !NEARBY_DESTINATIONS.includes(r.destination);
-                                        }
-                                        return r.destination.toLowerCase().includes(q);
-                                    });
+                  // All matching search results using .filter()
+                  const searchResults = availableRoutes.filter(r => {
+                    const query = searchText.trim().toLowerCase();
+                    if (!query) {
+                      return !NEARBY_DESTINATIONS.includes(r.destination);
+                    }
+                    return r.destination.toLowerCase().includes(query);
+                  });
 
-                                    return (
-                                        <>
-                                            {/* PART A - Nearby locations (quick tap cards) */}
-                                            {nearbyRoutes.length > 0 && (
-                                                <div style={{ marginBottom: '14px' }}>
-                                                    <div style={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: '8px',
-                                                        margin: '4px 0 8px 0',
-                                                        fontSize: '11px',
-                                                        color: '#9ca3af',
-                                                        fontWeight: '700',
-                                                        letterSpacing: '1px',
-                                                        textTransform: 'uppercase'
-                                                    }}>
-                                                        <span style={{ color: '#ef4444' }}>●</span>
-                                                        <span>Nearby</span>
-                                                        <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
-                                                    </div>
+                  return (
+                    <>
+                      {/* PART A - Nearby locations (quick tap cards) */}
+                      {nearbyRoutes.length > 0 && (
+                        <div style={{ marginBottom: '14px' }}>
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            margin: '4px 0 8px 0',
+                            fontSize: '11px',
+                            color: '#9ca3af',
+                            fontWeight: '700',
+                            letterSpacing: '1px',
+                            textTransform: 'uppercase'
+                          }}>
+                            <span style={{ color: '#ef4444' }}>●</span>
+                            <span>Nearby</span>
+                            <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                          </div>
 
-                                                    <div style={{
-                                                        display: 'flex',
-                                                        flexWrap: 'wrap',
-                                                        gap: '8px'
-                                                    }}>
-                                                        {nearbyRoutes.map(item => {
-                                                            const isSelected = selectedRoute?.destination === item.destination;
-                                                            return (
-                                                                <button
-                                                                    key={item.destination}
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        handleSelectDestination(item.destination);
-                                                                        setDestSearch('');
-                                                                        setIsSearchOpen(false);
-                                                                    }}
-                                                                    style={{
-                                                                        display: 'inline-flex',
-                                                                        alignItems: 'center',
-                                                                        gap: '6px',
-                                                                        padding: '8px 14px',
-                                                                        borderRadius: '20px',
-                                                                        fontSize: '13px',
-                                                                        fontWeight: isSelected ? '700' : '500',
-                                                                        cursor: 'pointer',
-                                                                        transition: 'all 0.2s ease',
-                                                                        outline: 'none',
-                                                                        background: isSelected ? 'rgba(230, 57, 70, 0.25)' : '#1a1a1a',
-                                                                        border: isSelected ? '1.5px solid #e63946' : '1px solid #2e2e2e',
-                                                                        color: isSelected ? '#ffffff' : '#d1d5db',
-                                                                        boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none',
-                                                                        userSelect: 'none'
-                                                                    }}
-                                                                >
-                                                                    <span>📍</span>
-                                                                    <span>{item.destination}</span>
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </div>
-                                            )}
+                          <div style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '8px'
+                          }}>
+                            {nearbyRoutes.map(item => {
+                              const isSelected = selectedRoute?.destination === item.destination;
+                              return (
+                                <button
+                                  key={item.destination}
+                                  type="button"
+                                  onClick={() => {
+                                    handleSelectDestination(item.destination);
+                                    setSearchText('');
+                                    setShowSearchResults(false);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '8px 14px',
+                                    borderRadius: '20px',
+                                    fontSize: '13px',
+                                    fontWeight: isSelected ? '700' : '500',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s ease',
+                                    outline: 'none',
+                                    background: isSelected ? 'rgba(230, 57, 70, 0.25)' : '#1a1a1a',
+                                    border: isSelected ? '1.5px solid #e63946' : '1px solid #2e2e2e',
+                                    color: isSelected ? '#ffffff' : '#d1d5db',
+                                    boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none',
+                                    userSelect: 'none'
+                                  }}
+                                >
+                                  <span>📍</span>
+                                  <span>{item.destination}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
-                                            {/* PART B - Searchable dropdown for other locations */}
-                                            <div style={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '8px',
-                                                margin: '2px 0 8px 0',
-                                                fontSize: '11px',
-                                                color: '#9ca3af',
-                                                fontWeight: '700',
-                                                letterSpacing: '1px',
-                                                textTransform: 'uppercase'
-                                            }}>
-                                                <span style={{ color: '#9ca3af' }}>◆</span>
-                                                <span>{nearbyRoutes.length > 0 ? 'Other Destinations' : 'Destinations'}</span>
-                                                <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
-                                            </div>
+                      {/* PART B - Searchable dropdown for other locations */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        margin: '2px 0 8px 0',
+                        fontSize: '11px',
+                        color: '#9ca3af',
+                        fontWeight: '700',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase'
+                      }}>
+                        <span style={{ color: '#9ca3af' }}>◆</span>
+                        <span>{nearbyRoutes.length > 0 ? 'Other Destinations' : 'Destinations'}</span>
+                        <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                      </div>
 
-                                            <div ref={destDropdownRef} style={{ position: 'relative' }}>
-                                                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                                                    <input
-                                                        type="text"
-                                                        placeholder="🔍 Search destination..."
-                                                        value={destSearch || (isOtherSelected ? selectedRoute.destination : '')}
-                                                        onChange={e => {
-                                                            setDestSearch(e.target.value);
-                                                            setIsSearchOpen(true);
-                                                        }}
-                                                        onFocus={() => {
-                                                            setIsSearchOpen(true);
-                                                        }}
-                                                        style={{
-                                                            ...styles.select,
-                                                            paddingRight: (destSearch || isOtherSelected) ? '38px' : '15px',
-                                                            border: isOtherSelected && !isSearchOpen ? '1.5px solid #e63946' : (isSearchOpen ? '1px solid #ef4444' : '1px solid #2e2e2e'),
-                                                            background: isOtherSelected && !isSearchOpen ? 'rgba(230, 57, 70, 0.12)' : '#1a1a1a',
-                                                            boxShadow: isSearchOpen ? '0 0 10px rgba(230, 57, 70, 0.2)' : 'none'
-                                                        }}
-                                                    />
-                                                    {(destSearch || isOtherSelected) && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                setDestSearch('');
-                                                                handleSelectDestination('');
-                                                                setIsSearchOpen(false);
-                                                            }}
-                                                            style={{
-                                                                position: 'absolute',
-                                                                right: '10px',
-                                                                background: 'none',
-                                                                border: 'none',
-                                                                color: '#9ca3af',
-                                                                fontSize: '16px',
-                                                                fontWeight: 'bold',
-                                                                cursor: 'pointer',
-                                                                padding: '4px',
-                                                                display: 'flex',
-                                                                alignItems: 'center',
-                                                                justifyContent: 'center',
-                                                                lineHeight: 1
-                                                            }}
-                                                            title="Clear selection"
-                                                        >
-                                                            ✕
-                                                        </button>
-                                                    )}
-                                                </div>
+                      <div
+                        style={{ position: 'relative', width: '100%' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+                          <input
+                            type="text"
+                            placeholder="🔍 Search destination..."
+                            value={searchText || (isOtherSelected ? selectedRoute.destination : '')}
+                            onChange={(e) => {
+                              setSearchText(e.target.value);
+                              setShowSearchResults(true);
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowSearchResults(true);
+                            }}
+                            onFocus={() => setShowSearchResults(true)}
+                            style={{
+                              ...styles.select,
+                              borderBottomLeftRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              borderBottomRightRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              paddingRight: (searchText || isOtherSelected) ? '38px' : '15px',
+                              border: isOtherSelected && !showSearchResults ? '1.5px solid #e63946' : (showSearchResults ? '1px solid #ef4444' : '1px solid #2e2e2e'),
+                              background: isOtherSelected && !showSearchResults ? 'rgba(230, 57, 70, 0.12)' : '#1a1a1a',
+                              boxShadow: showSearchResults ? '0 0 10px rgba(230, 57, 70, 0.2)' : 'none'
+                            }}
+                          />
+                          {(searchText || isOtherSelected) && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSearchText('');
+                                handleSelectDestination('');
+                                setShowSearchResults(false);
+                              }}
+                              style={{
+                                position: 'absolute',
+                                right: '10px',
+                                background: 'none',
+                                border: 'none',
+                                color: '#9ca3af',
+                                fontSize: '16px',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1,
+                                zIndex: 10
+                              }}
+                              title="Clear selection"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
 
-                                                {/* Searchable dropdown list */}
-                                                {isSearchOpen && (
-                                                    <div style={{
-                                                        position: 'absolute',
-                                                        top: 'calc(100% + 6px)',
-                                                        left: 0,
-                                                        right: 0,
-                                                        background: '#141414',
-                                                        border: '1px solid #333333',
-                                                        borderRadius: '12px',
-                                                        maxHeight: '220px',
-                                                        overflowY: 'auto',
-                                                        zIndex: 100,
-                                                        boxShadow: '0 12px 30px rgba(0, 0, 0, 0.85)'
-                                                    }}>
-                                                        {filteredSearchResults.length > 0 ? (
-                                                            filteredSearchResults.map(route => {
-                                                                const isSelected = selectedRoute?.destination === route.destination;
-                                                                return (
-                                                                    <div
-                                                                        key={route.destination}
-                                                                        onClick={() => {
-                                                                            handleSelectDestination(route.destination);
-                                                                            setDestSearch(route.destination);
-                                                                            setIsSearchOpen(false);
-                                                                        }}
-                                                                        style={{
-                                                                            padding: '11px 14px',
-                                                                            cursor: 'pointer',
-                                                                            display: 'flex',
-                                                                            justifyContent: 'space-between',
-                                                                            alignItems: 'center',
-                                                                            borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-                                                                            background: isSelected ? 'rgba(230, 57, 70, 0.2)' : 'transparent',
-                                                                            color: isSelected ? '#ef4444' : '#ffffff',
-                                                                            fontWeight: isSelected ? '700' : '500',
-                                                                            fontSize: '13px',
-                                                                            transition: 'background 0.15s ease'
-                                                                        }}
-                                                                        onMouseEnter={e => {
-                                                                            if (!isSelected) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
-                                                                        }}
-                                                                        onMouseLeave={e => {
-                                                                            if (!isSelected) e.currentTarget.style.background = 'transparent';
-                                                                        }}
-                                                                    >
-                                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                                            <span style={{ fontSize: '12px', color: '#9ca3af' }}>🏁</span>
-                                                                            <span>{route.destination}</span>
-                                                                        </div>
-                                                                        <span style={{ fontSize: '11px', color: '#9ca3af', fontWeight: '600' }}>
-                                                                            ₹{route.disc4 || route.fare4}
-                                                                        </span>
-                                                                    </div>
-                                                                );
-                                                            })
-                                                        ) : (
-                                                            <div style={{
-                                                                padding: '16px',
-                                                                textAlign: 'center',
-                                                                color: '#9ca3af',
-                                                                fontSize: '13px'
-                                                            }}>
-                                                                No matching destinations
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </>
-                                    );
-                                })()}
-                            </div>
+                        {/* Searchable dropdown list */}
+                        {showSearchResults && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: 0,
+                              width: '100%',
+                              maxHeight: '200px',
+                              overflowY: 'auto',
+                              background: '#1a1a1a',
+                              border: '1px solid #2a2a2a',
+                              borderTop: 'none',
+                              borderRadius: '0 0 10px 10px',
+                              zIndex: 1000,
+                              boxSizing: 'border-box',
+                              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.8)'
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {searchResults.length > 0 ? (
+                              searchResults.map(route => {
+                                const isSelected = selectedRoute?.destination === route.destination;
+                                return (
+                                  <div
+                                    key={route.destination}
+                                    onClick={() => {
+                                      handleSelectDestination(route.destination);
+                                      setSearchText(route.destination);
+                                      setShowSearchResults(false);
+                                    }}
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '12px 16px',
+                                      borderBottom: '1px solid #2a2a2a',
+                                      color: '#ffffff',
+                                      fontSize: '14px',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      boxSizing: 'border-box',
+                                      background: isSelected ? '#e63946' : 'transparent',
+                                      transition: 'background 0.15s ease'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = '#e63946';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = isSelected ? '#e63946' : 'transparent';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                  >
+                                    <span>{route.destination}</span>
+                                    <span style={{ fontSize: '12px', opacity: 0.85, fontWeight: '600' }}>
+                                      ₹{route.disc4 || route.fare4}
+                                    </span>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div style={{
+                                minHeight: '44px',
+                                padding: '12px 16px',
+                                color: '#888888',
+                                fontSize: '14px',
+                                textAlign: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}>
+                                No matching destinations
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
 
-                            {/* Route Map Preview */}
+              {/* Route Map Preview */}
                             {destCoords && (
                                 <div style={styles.inputGroup}>
                                     <div style={styles.routeHeader}>

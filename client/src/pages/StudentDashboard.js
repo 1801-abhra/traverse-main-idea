@@ -312,28 +312,19 @@ function StudentDashboard() {
   const [fare, setFare] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
   const [selectedRoute, setSelectedRoute] = useState(null);
-  const [destSearch, setDestSearch] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const destDropdownRef = useRef(null);
+  const [searchText, setSearchText] = useState('');
+  const [showSearchResults, setShowSearchResults] = useState(false);
 
   useEffect(() => {
     if (!selectedRoute) {
-      setDestSearch('');
+      setSearchText('');
     }
   }, [selectedRoute]);
 
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (destDropdownRef.current && !destDropdownRef.current.contains(e.target)) {
-        setIsSearchOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
-    };
+    const handleClickOutside = () => setShowSearchResults(false);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
   const handleSelectDestination = (destName) => {
@@ -2180,12 +2171,13 @@ function StudentDashboard() {
                   const nearbyRoutes = availableRoutes.filter(r => NEARBY_DESTINATIONS.includes(r.destination));
                   const isOtherSelected = selectedRoute && !NEARBY_DESTINATIONS.includes(selectedRoute.destination);
 
-                  const filteredSearchResults = availableRoutes.filter(r => {
-                    const q = destSearch.trim().toLowerCase();
-                    if (!q) {
+                  // All matching search results using .filter()
+                  const searchResults = availableRoutes.filter(r => {
+                    const query = searchText.trim().toLowerCase();
+                    if (!query) {
                       return !NEARBY_DESTINATIONS.includes(r.destination);
                     }
-                    return r.destination.toLowerCase().includes(q);
+                    return r.destination.toLowerCase().includes(query);
                   });
 
                   return (
@@ -2222,8 +2214,8 @@ function StudentDashboard() {
                                   type="button"
                                   onClick={() => {
                                     handleSelectDestination(item.destination);
-                                    setDestSearch('');
-                                    setIsSearchOpen(false);
+                                    setSearchText('');
+                                    setShowSearchResults(false);
                                   }}
                                   style={{
                                     display: 'inline-flex',
@@ -2269,35 +2261,42 @@ function StudentDashboard() {
                         <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
                       </div>
 
-                      <div ref={destDropdownRef} style={{ position: 'relative' }}>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <div
+                        style={{ position: 'relative', width: '100%' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
                           <input
                             type="text"
                             placeholder="🔍 Search destination..."
-                            value={destSearch || (isOtherSelected ? selectedRoute.destination : '')}
-                            onChange={e => {
-                              setDestSearch(e.target.value);
-                              setIsSearchOpen(true);
+                            value={searchText || (isOtherSelected ? selectedRoute.destination : '')}
+                            onChange={(e) => {
+                              setSearchText(e.target.value);
+                              setShowSearchResults(true);
                             }}
-                            onFocus={() => {
-                              setIsSearchOpen(true);
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowSearchResults(true);
                             }}
+                            onFocus={() => setShowSearchResults(true)}
                             style={{
                               ...styles.select,
-                              paddingRight: (destSearch || isOtherSelected) ? '38px' : '15px',
-                              border: isOtherSelected && !isSearchOpen ? '1.5px solid #e63946' : (isSearchOpen ? '1px solid #ef4444' : '1px solid #2e2e2e'),
-                              background: isOtherSelected && !isSearchOpen ? 'rgba(230, 57, 70, 0.12)' : '#1a1a1a',
-                              boxShadow: isSearchOpen ? '0 0 10px rgba(230, 57, 70, 0.2)' : 'none'
+                              borderBottomLeftRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              borderBottomRightRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              paddingRight: (searchText || isOtherSelected) ? '38px' : '15px',
+                              border: isOtherSelected && !showSearchResults ? '1.5px solid #e63946' : (showSearchResults ? '1px solid #ef4444' : '1px solid #2e2e2e'),
+                              background: isOtherSelected && !showSearchResults ? 'rgba(230, 57, 70, 0.12)' : '#1a1a1a',
+                              boxShadow: showSearchResults ? '0 0 10px rgba(230, 57, 70, 0.2)' : 'none'
                             }}
                           />
-                          {(destSearch || isOtherSelected) && (
+                          {(searchText || isOtherSelected) && (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setDestSearch('');
+                                setSearchText('');
                                 handleSelectDestination('');
-                                setIsSearchOpen(false);
+                                setShowSearchResults(false);
                               }}
                               style={{
                                 position: 'absolute',
@@ -2312,7 +2311,8 @@ function StudentDashboard() {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                lineHeight: 1
+                                lineHeight: 1,
+                                zIndex: 10
                               }}
                               title="Clear selection"
                             >
@@ -2322,56 +2322,61 @@ function StudentDashboard() {
                         </div>
 
                         {/* Searchable dropdown list */}
-                        {isSearchOpen && (
-                          <div style={{
-                            position: 'absolute',
-                            top: 'calc(100% + 6px)',
-                            left: 0,
-                            right: 0,
-                            background: '#141414',
-                            border: '1px solid #333333',
-                            borderRadius: '12px',
-                            maxHeight: '220px',
-                            overflowY: 'auto',
-                            zIndex: 100,
-                            boxShadow: '0 12px 30px rgba(0, 0, 0, 0.85)'
-                          }}>
-                            {filteredSearchResults.length > 0 ? (
-                              filteredSearchResults.map(route => {
+                        {showSearchResults && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: 0,
+                              width: '100%',
+                              maxHeight: '200px',
+                              overflowY: 'auto',
+                              background: '#1a1a1a',
+                              border: '1px solid #2a2a2a',
+                              borderTop: 'none',
+                              borderRadius: '0 0 10px 10px',
+                              zIndex: 1000,
+                              boxSizing: 'border-box',
+                              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.8)'
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {searchResults.length > 0 ? (
+                              searchResults.map(route => {
                                 const isSelected = selectedRoute?.destination === route.destination;
                                 return (
                                   <div
                                     key={route.destination}
                                     onClick={() => {
                                       handleSelectDestination(route.destination);
-                                      setDestSearch(route.destination);
-                                      setIsSearchOpen(false);
+                                      setSearchText(route.destination);
+                                      setShowSearchResults(false);
                                     }}
                                     style={{
-                                      padding: '11px 14px',
+                                      minHeight: '44px',
+                                      padding: '12px 16px',
+                                      borderBottom: '1px solid #2a2a2a',
+                                      color: '#ffffff',
+                                      fontSize: '14px',
                                       cursor: 'pointer',
                                       display: 'flex',
                                       justifyContent: 'space-between',
                                       alignItems: 'center',
-                                      borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-                                      background: isSelected ? 'rgba(230, 57, 70, 0.2)' : 'transparent',
-                                      color: isSelected ? '#ef4444' : '#ffffff',
-                                      fontWeight: isSelected ? '700' : '500',
-                                      fontSize: '13px',
+                                      boxSizing: 'border-box',
+                                      background: isSelected ? '#e63946' : 'transparent',
                                       transition: 'background 0.15s ease'
                                     }}
-                                    onMouseEnter={e => {
-                                      if (!isSelected) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = '#e63946';
+                                      e.currentTarget.style.color = '#ffffff';
                                     }}
-                                    onMouseLeave={e => {
-                                      if (!isSelected) e.currentTarget.style.background = 'transparent';
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = isSelected ? '#e63946' : 'transparent';
+                                      e.currentTarget.style.color = '#ffffff';
                                     }}
                                   >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                      <span style={{ fontSize: '12px', color: '#9ca3af' }}>🏁</span>
-                                      <span>{route.destination}</span>
-                                    </div>
-                                    <span style={{ fontSize: '11px', color: '#9ca3af', fontWeight: '600' }}>
+                                    <span>{route.destination}</span>
+                                    <span style={{ fontSize: '12px', opacity: 0.85, fontWeight: '600' }}>
                                       ₹{route.disc4 || route.fare4}
                                     </span>
                                   </div>
@@ -2379,10 +2384,14 @@ function StudentDashboard() {
                               })
                             ) : (
                               <div style={{
-                                padding: '16px',
+                                minHeight: '44px',
+                                padding: '12px 16px',
+                                color: '#888888',
+                                fontSize: '14px',
                                 textAlign: 'center',
-                                color: '#9ca3af',
-                                fontSize: '13px'
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
                               }}>
                                 No matching destinations
                               </div>
