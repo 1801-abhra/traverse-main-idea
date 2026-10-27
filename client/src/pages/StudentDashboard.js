@@ -339,7 +339,7 @@ function StudentDashboard() {
     if (route) {
       setDestCoords(route.coords);
       setMapCenter(route.coords);
-      setDistance(calculateDistance(JUIT_COORDS, route.coords));
+      setDistance(route.roadDistance || calculateDistance(JUIT_COORDS, route.coords));
       if (rideType === 'shared') {
         const pickup = selectedPickup || 'JUIT Campus, Waknaghat';
         const dropoff = route.destination;
@@ -2158,7 +2158,7 @@ function StudentDashboard() {
                 </div>
               </div>
 
-              {/* Destination Selector - Hybrid UI */}
+              {/* Destination Selector - Hybrid UI (Active for both Private and Shared Rides) */}
               <div style={styles.inputGroup}>
                 <label style={styles.label}>DROP-OFF DESTINATION</label>
 
