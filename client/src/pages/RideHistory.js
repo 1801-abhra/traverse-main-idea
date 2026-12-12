@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import Spinner from '../components/Spinner';
+import { API_URL } from '../config';
 
-const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+const API = API_URL;
 
 function RideHistory() {
   const [rides, setRides] = useState([]);

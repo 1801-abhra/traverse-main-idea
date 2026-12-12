@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import AboutModal from '../components/AboutModal';
+import { API_URL } from '../config';
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -33,7 +34,7 @@ function Login() {
     setError('');
     try {
       const { data } = await axios.post(
-        'https://traverse-unicab-backend-2df13b58c562.herokuapp.com/api/auth/login',
+        `${API_URL}/api/auth/login`,
         { email, password },
         { withCredentials: false }
       );
@@ -52,7 +53,7 @@ function Login() {
   const resendVerification = async () => {
     try {
       await axios.post(
-        'https://traverse-unicab-backend-2df13b58c562.herokuapp.com/api/auth/resend-verification',
+        `${API_URL}/api/auth/resend-verification`,
         { email },
         { withCredentials: false }
       );

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../config';
 
-const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+const API = API_URL;
 
 function AdminDashboard() {
   const [email, setEmail] = useState('');

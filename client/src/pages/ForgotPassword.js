@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
+import { API_URL } from '../config';
 
-const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+const API = API_URL;
 
 function ForgotPassword() {
     const [email, setEmail] = useState('');

@@ -10,6 +10,7 @@ import Spinner from '../components/Spinner';
 import AboutModal from '../components/AboutModal';
 import Toast from '../components/Toast';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Polyline } from 'react-leaflet';
+import { API_URL, STADIA_TILE_URL } from '../config';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -280,7 +281,7 @@ function FacultyDashboard() {
     const navigate = useNavigate();
     const user = JSON.parse(localStorage.getItem('user'));
     const token = localStorage.getItem('token');
-    const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+    const API = API_URL;
 
     const showToast = React.useCallback((message, type = 'info') => {
         setToast({ message, type });
@@ -448,8 +449,16 @@ function FacultyDashboard() {
     }, [activeRide]);
 
     useEffect(() => {
-        if (socket) socket.disconnect();
+        const currentToken = localStorage.getItem('token');
+        if (!currentToken) return;
+        if (socket) {
+            socket.disconnect();
+            socket = null;
+        }
         socket = io(API, {
+            auth: (cb) => {
+                cb({ token: localStorage.getItem('token') });
+            },
             transports: ['websocket', 'polling'],
             reconnection: true,
             reconnectionAttempts: Infinity,
@@ -530,6 +539,25 @@ function FacultyDashboard() {
             // Student's own ride acceptance is handled by ride:accepted event
             console.log('Another ride accepted:', rideId);
         });
+        socket.on('ride:shared-cancelled', ({ message }) => {
+            fetchActiveRide();
+            showToast(message, 'warning');
+            setMessage(message);
+        });
+        socket.on('ride:passenger-joined', ({ message, ride }) => {
+            setActiveRide(ride);
+            setMessage(message);
+            showToast(message, 'match');
+        });
+        socket.on('ride:passenger-left', ({ message, ride }) => {
+            if (ride && ride.status !== 'cancelled') {
+                setActiveRide(ride);
+            } else {
+                setActiveRide(null);
+            }
+            setMessage(message);
+            showToast(message, 'warning');
+        });
         socket.on('ride:cancelled-by-party', ({ message }) => {
             setActiveRide(null);
             setMessage(message);
@@ -545,7 +573,12 @@ function FacultyDashboard() {
                 }
             }
         });
-        return () => socket.disconnect();
+        return () => {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+        };
     }, []);
 
     useEffect(() => {
@@ -667,6 +700,25 @@ function FacultyDashboard() {
         }
     };
 
+    const leaveSharedRide = async () => {
+        try {
+            await axios.put(
+                `${API}/api/rides/leave-shared/${activeRide._id}`,
+                {},
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setActiveRide(null);
+            setDriverLocation(null);
+            setFare(null);
+            setSelectedVehicle(null);
+            setSelectedRoute(null);
+            setMessage('');
+            showToast('You left the shared ride', 'warning');
+        } catch (err) {
+            setMessage(err.response?.data?.message || 'Failed to leave ride');
+        }
+    };
+
     const cancelAcceptedRide = async () => {
         try {
             const res = await axios.put(
@@ -756,6 +808,10 @@ function FacultyDashboard() {
         try {
             await axios.post(`${API}/api/auth/logout`, {}, { headers: { Authorization: `Bearer ${token}` } });
         } catch (err) { console.log('Logout error'); }
+        if (socket) {
+            socket.disconnect();
+            socket = null;
+        }
         localStorage.clear();
         navigate('/login');
     };
@@ -1259,7 +1315,7 @@ function FacultyDashboard() {
                                         style={{ height: '300px', width: '100%' }}
                                     >
                                         <TileLayer
-  url="https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png?api_key=913a6bba-f105-470a-a701-aecb63346c8e"
+  url={STADIA_TILE_URL}
   attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
   maxZoom={20}
 />
@@ -1371,26 +1427,49 @@ function FacultyDashboard() {
                                         </p>
                                     </div>
                                 )}
-                                <button
-                                    onClick={cancelRide}
-                                    style={{
-                                        ...styles.cancelBtn,
-                                        ...(searchExpired ? {
-                                            background: 'linear-gradient(135deg, #e63946 0%, #b81d2c 100%)',
-                                            borderColor: '#e63946',
-                                            color: '#ffffff',
-                                            boxShadow: '0 4px 16px rgba(230, 57, 70, 0.45)',
-                                            fontWeight: '700'
-                                        } : {})
-                                    }}
-                                >
-                                    {searchExpired ? 'Cancel & Try Again' : 'Cancel Ride'}
-                                </button>
+                                {((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) ? (
+                                    <button
+                                        onClick={cancelRide}
+                                        style={{
+                                            ...styles.cancelBtn,
+                                            ...(searchExpired ? {
+                                                background: 'linear-gradient(135deg, #e63946 0%, #b81d2c 100%)',
+                                                borderColor: '#e63946',
+                                                color: '#ffffff',
+                                                boxShadow: '0 4px 16px rgba(230, 57, 70, 0.45)',
+                                                fontWeight: '700'
+                                            } : {})
+                                        }}
+                                    >
+                                        {searchExpired ? 'Cancel & Try Again' : 'Cancel Ride'}
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={leaveSharedRide}
+                                        style={{
+                                            ...styles.cancelBtn,
+                                            ...(searchExpired ? {
+                                                background: 'linear-gradient(135deg, #e63946 0%, #b81d2c 100%)',
+                                                borderColor: '#e63946',
+                                                color: '#ffffff',
+                                                boxShadow: '0 4px 16px rgba(230, 57, 70, 0.45)',
+                                                fontWeight: '700'
+                                            } : {})
+                                        }}
+                                    >
+                                        {searchExpired ? 'Leave & Try Again' : 'Leave Shared Ride'}
+                                    </button>
+                                )}
                             </>
                         )}
-                        {activeRide.status === 'accepted' && (
+                        {activeRide.status === 'accepted' && ((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) && (
                             <button onClick={() => setShowCancelPopup(true)} style={styles.cancelBtn}>
                                 Cancel Ride
+                            </button>
+                        )}
+                        {(activeRide.status === 'accepted' || activeRide.status === 'ontheway') && ((activeRide.student?._id || activeRide.student)?.toString() !== user?._id?.toString()) && (
+                            <button onClick={leaveSharedRide} style={styles.cancelBtn}>
+                                Leave Shared Ride
                             </button>
                         )}
 
@@ -2007,7 +2086,7 @@ function FacultyDashboard() {
                                             style={{ height: '200px', width: '100%' }}
                                         >
                                             <TileLayer
-  url="https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png?api_key=913a6bba-f105-470a-a701-aecb63346c8e"
+  url={STADIA_TILE_URL}
   attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
   maxZoom={20}
 />

@@ -10,6 +10,7 @@ import Spinner from '../components/Spinner';
 import AboutModal from '../components/AboutModal';
 import Toast from '../components/Toast';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Polyline } from 'react-leaflet';
+import { API_URL, STADIA_TILE_URL } from '../config';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -472,7 +473,7 @@ function StudentDashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
   const token = localStorage.getItem('token');
-  const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+  const API = API_URL;
   const showToast = React.useCallback((message, type = 'info') => {
     setToast({ message, type });
   }, []);
@@ -528,8 +529,16 @@ function StudentDashboard() {
   }, [activeRide?.status, activeRide?._id]);
 
   useEffect(() => {
-    if (socket) socket.disconnect();
+    const currentToken = localStorage.getItem('token');
+    if (!currentToken) return;
+    if (socket) {
+      socket.disconnect();
+      socket = null;
+    }
     socket = io(API, {
+      auth: (cb) => {
+        cb({ token: localStorage.getItem('token') });
+      },
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -645,7 +654,11 @@ function StudentDashboard() {
     });
 
     socket.on('ride:passenger-left', ({ message, ride }) => {
-      setActiveRide(ride);
+      if (ride && ride.status !== 'cancelled') {
+        setActiveRide(ride);
+      } else {
+        setActiveRide(null);
+      }
       setMessage(message);
       showToast(message, 'warning');
     });
@@ -664,7 +677,12 @@ function StudentDashboard() {
         }
       }
     });
-    return () => socket.disconnect();
+    return () => {
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+      }
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
@@ -1006,6 +1024,9 @@ function StudentDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setActiveRide(null);
+      routeTargetRef.current = 'pickup';
+      destCoordsForTrackingRef.current = null;
+      setDriverLocation(null);
       setFare(null);
       setSelectedVehicle(null);
       setSelectedRoute(null);
@@ -1091,6 +1112,10 @@ function StudentDashboard() {
       );
     } catch (err) {
       console.log('Logout error:', err);
+    }
+    if (socket) {
+      socket.disconnect();
+      socket = null;
     }
     localStorage.clear();
     navigate('/login');
@@ -1636,7 +1661,7 @@ function StudentDashboard() {
                         style={{ height: '300px', width: '100%' }}
                       >
                         <TileLayer
-  url="https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png?api_key=913a6bba-f105-470a-a701-aecb63346c8e"
+  url={STADIA_TILE_URL}
   attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
   maxZoom={20}
 />
@@ -1745,7 +1770,7 @@ function StudentDashboard() {
                     </p>
                   </div>
                 )}
-                {(activeRide.student?._id === user._id || activeRide.student === user._id) ? (
+                {((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) ? (
                   <button
                     onClick={cancelRide}
                     style={{
@@ -1780,9 +1805,14 @@ function StudentDashboard() {
                 )}
               </>
             )}
-            {activeRide.status === 'accepted' && (
+            {activeRide.status === 'accepted' && ((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) && (
               <button onClick={() => setShowCancelPopup(true)} style={styles.cancelBtn}>
                 Cancel Ride
+              </button>
+            )}
+            {(activeRide.status === 'accepted' || activeRide.status === 'ontheway') && ((activeRide.student?._id || activeRide.student)?.toString() !== user?._id?.toString()) && (
+              <button onClick={leaveSharedRide} style={styles.cancelBtn}>
+                Leave Shared Ride
               </button>
             )}
 
@@ -2467,7 +2497,7 @@ function StudentDashboard() {
                       style={{ height: '200px', width: '100%' }}
                     >
                       <TileLayer
-  url="https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.png?api_key=913a6bba-f105-470a-a701-aecb63346c8e"
+  url={STADIA_TILE_URL}
   attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
   maxZoom={20}
 />

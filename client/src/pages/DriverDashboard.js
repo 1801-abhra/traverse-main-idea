@@ -6,9 +6,10 @@ import io from 'socket.io-client';
 import { requestNotificationPermission } from '../firebase';
 import Spinner from '../components/Spinner';
 import AboutModal from '../components/AboutModal';
+import { API_URL } from '../config';
 
 let socket;
-const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+const API = API_URL;
 
 const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
   if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return Infinity;
@@ -238,7 +239,16 @@ function DriverDashboard() {
       }
     };
     fetchAvailability();
+    const currentToken = localStorage.getItem('token');
+    if (!currentToken) return;
+    if (socket) {
+      socket.disconnect();
+      socket = null;
+    }
     socket = io(API, {
+      auth: (cb) => {
+        cb({ token: localStorage.getItem('token') });
+      },
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -269,34 +279,36 @@ function DriverDashboard() {
       console.log('Driver FCM token:', fcmToken ? 'received' : 'null');
       if (fcmToken) {
         axios.post(
-          `https://traverse-unicab-backend-2df13b58c562.herokuapp.com/api/auth/save-token`,
+          `${API}/api/auth/save-token`,
           { fcmToken },
           { headers: { Authorization: `Bearer ${token}` } }
         );
       }
     });
     socket.on('new:ride', (ride) => {
-      playNotificationSound();
-      if (isAvailableRef.current) {
-        const myType = (userVehicleTypeRef.current || user?.vehicleType || '').toString().replace(/ /g, '+').trim();
-        const incomingType = (ride?.vehicleType || '4+1').toString().replace(/ /g, '+').trim();
-        if (myType && incomingType && myType !== incomingType) {
-          return;
-        }
-        if (ride.isScheduled) {
-          setScheduledRides(prev => {
-            const exists = prev.some(r => r._id === ride._id);
-            if (exists) return prev;
-            const updated = [ride, ...prev];
-            return updated.sort((a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime));
-          });
-        } else {
-          setRides(prev => {
-            const exists = prev.some(r => r._id === ride._id);
-            if (exists) return prev;
-            return [ride, ...prev];
-          });
-        }
+      const myType = (userVehicleTypeRef.current || user?.vehicleType || '').toString().replace(/ /g, '+').trim();
+      const incomingType = (ride?.vehicleType || '4+1').toString().replace(/ /g, '+').trim();
+      const isDriver4Plus1 = myType === '4+1' || myType.includes('4+1') || myType.toLowerCase().includes('sedan');
+      const isRide6Plus1 = incomingType === '6+1' || incomingType.includes('6+1') || incomingType.toLowerCase().includes('suv');
+      // 4+1 drivers see only 4+1; 6+1 drivers see ALL rides (4+1 and 6+1)
+      if (isDriver4Plus1 && isRide6Plus1) {
+        return;
+      }
+      if (ride?.isScheduled) {
+        playNotificationSound();
+        setScheduledRides(prev => {
+          const exists = prev.some(r => r._id === ride._id);
+          if (exists) return prev;
+          const updated = [ride, ...prev];
+          return updated.sort((a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime));
+        });
+      } else if (isAvailableRef.current) {
+        playNotificationSound();
+        setRides(prev => {
+          const exists = prev.some(r => r._id === ride._id);
+          if (exists) return prev;
+          return [ride, ...prev];
+        });
       }
     });
     socket.on('ride:passenger-joined', ({ message, ride }) => {
@@ -306,7 +318,8 @@ function DriverDashboard() {
         setMessage(message || 'A new passenger joined the scheduled ride!');
         playNotificationSound();
       } else {
-        setActiveRide(ride);
+        setRides(prev => prev.map(r => r._id === ride?._id ? ride : r));
+        setActiveRide(prev => prev && prev._id === ride?._id ? ride : prev);
         setMessage(message);
       }
     });
@@ -317,7 +330,8 @@ function DriverDashboard() {
         setScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setMessage(message || 'A passenger left the scheduled ride.');
       } else {
-        setActiveRide(ride);
+        setRides(prev => prev.map(r => r._id === ride?._id ? ride : r));
+        setActiveRide(prev => prev && prev._id === ride?._id ? ride : prev);
         setMessage(message);
       }
     });
@@ -369,7 +383,10 @@ function DriverDashboard() {
         navigator.geolocation.clearWatch(geoWatchIdRef.current);
         geoWatchIdRef.current = null;
       }
-      if (socket) socket.disconnect();
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+      }
     };
   }, []);
 
@@ -605,6 +622,10 @@ const preAcceptRide = async (rideId) => {
       );
     } catch (err) {
       console.log('Logout error:', err);
+    }
+    if (socket) {
+      socket.disconnect();
+      socket = null;
     }
     localStorage.clear();
     navigate('/login');
