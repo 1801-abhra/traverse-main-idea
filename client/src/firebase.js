@@ -18,8 +18,8 @@ export const auth = getAuth(app);
 // Handle foreground messages
 onMessage(messaging, (payload) => {
     console.log('Foreground message:', payload);
-    const title = payload.data?.title || 'Traverse';
-    const body = payload.data?.body || 'You have a new update';
+    const title = payload.notification?.title || payload.data?.title || 'Traverse';
+    const body = payload.notification?.body || payload.data?.body || 'You have a new update';
     if (Notification.permission === 'granted') {
         new Notification(title, {
             body,

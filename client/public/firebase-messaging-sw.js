@@ -31,6 +31,12 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
+    // When payload.notification is present, the browser/FCM SDK displays the
+    // notification automatically (required for iOS Web Push). Showing another
+    // one manually here causes duplicate notifications.
+    if (payload.notification) {
+        return;
+    }
     const title = payload.data?.title || 'Traverse';
     const body = payload.data?.body || 'You have a new update';
     self.registration.showNotification(title, {
