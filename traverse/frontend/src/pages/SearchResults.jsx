@@ -1427,16 +1427,23 @@ function SearchResults() {
                                     paddingBottom: '8px', marginBottom: '20px'
                                 }}>
                                     <div style={{
-                                        width: '100%', display: 'flex',
-                                        alignItems: 'center', justifyContent: 'space-between',
-                                        position: 'relative', padding: '8px 0'
+                                        minWidth: '100%',
+                                        width: 'max-content',
+                                        display: 'flex',
+                                        alignItems: 'flex-start',
+                                        justifyContent: 'space-between',
+                                        position: 'relative',
+                                        padding: '8px 4px'
                                     }}>
 
                                         {/* Origin node */}
                                         <div style={{
                                             display: 'flex',
                                             flexDirection: 'column', alignItems: 'center',
-                                            textAlign: 'center', width: isCompact ? '64px' : '80px',
+                                            textAlign: 'center',
+                                            minWidth: isCompact ? '80px' : '92px',
+                                            maxWidth: '112px',
+                                            padding: '0 6px',
                                             flexShrink: 0,
                                             zIndex: 1
                                         }}>
@@ -1452,14 +1459,14 @@ function SearchResults() {
                                             <span style={{
                                                 fontSize: isCompact ? '11px' : '12px', fontWeight: '800',
                                                 color: '#0F172A', marginTop: '6px',
-                                                whiteSpace: 'nowrap'
+                                                lineHeight: '1.25'
                                             }}>
                                                 {journey.legs[0].from}
                                             </span>
                                             <span style={{
                                                 fontSize: isCompact ? '10px' : '11px',
                                                 color: '#94A3B8',
-                                                whiteSpace: 'nowrap'
+                                                lineHeight: '1.25'
                                             }}>
                                                 {journey.legs[0].fromSub}
                                             </span>
@@ -1483,16 +1490,20 @@ function SearchResults() {
 
                                             return (
                                             <div key={`step-${i}`} style={{
-                                                display: 'flex', alignItems: 'center',
-                                                flex: 1,
-                                                minWidth: isCompact ? '36px' : '50px'
+                                                display: 'flex', alignItems: 'flex-start',
+                                                flex: '1 0 auto'
                                             }}>
                                                 {/* Leg connector */}
                                                 <div style={{
-                                                    flex: 1,
+                                                    flex: '1 0 auto',
+                                                    minWidth: isTransfer
+                                                        ? (isCompact ? '136px' : '152px')
+                                                        : (legWarning
+                                                            ? (isCompact ? '178px' : '192px')
+                                                            : (isCompact ? '122px' : '142px')),
                                                     display: 'flex', flexDirection: 'column',
                                                     alignItems: 'center', position: 'relative',
-                                                    padding: '0 2px'
+                                                    padding: '0 10px'
                                                 }}>
                                                     <div style={{
                                                         position: 'absolute',
@@ -1508,10 +1519,11 @@ function SearchResults() {
                                                             title="Transfer Connection"
                                                             style={{
                                                                 zIndex: 1,
+                                                                marginTop: isCompact ? '5px' : '8px',
                                                                 backgroundColor: '#F8FAFC',
                                                                 border: '1px solid #CBD5E1',
                                                                 color: '#64748B',
-                                                                padding: isCompact ? '2px 6px' : '3px 8px',
+                                                                padding: isCompact ? '2px 8px' : '3px 10px',
                                                                 borderRadius: '999px',
                                                                 fontSize: isCompact ? '9px' : '10px',
                                                                 fontWeight: '600',
@@ -1528,14 +1540,15 @@ function SearchResults() {
                                                                 title={leg.mode}
                                                                 style={{
                                                                     zIndex: 1, backgroundColor: leg.bg,
+                                                                    marginTop: isCompact ? '5px' : '8px',
                                                                     border: `1px solid ${leg.color}30`,
                                                                     color: leg.color,
-                                                                    padding: isCompact ? '2px 6px' : '3px 8px',
+                                                                    padding: isCompact ? '2px 8px' : '3px 10px',
                                                                     borderRadius: '999px',
                                                                     fontSize: isCompact ? '10px' : '11px',
                                                                     fontWeight: '700', marginBottom: '4px',
                                                                     whiteSpace: 'nowrap',
-                                                                    maxWidth: isCompact ? '110px' : '170px',
+                                                                    maxWidth: '185px',
                                                                     overflow: 'hidden',
                                                                     textOverflow: 'ellipsis'
                                                                 }}
@@ -1550,7 +1563,7 @@ function SearchResults() {
                                                                         backgroundColor: '#FEF2F2',
                                                                         border: '1px solid #FECACA',
                                                                         color: '#DC2626',
-                                                                        padding: isCompact ? '1px 5px' : '2px 6px',
+                                                                        padding: isCompact ? '1px 6px' : '2px 7px',
                                                                         borderRadius: '999px',
                                                                         fontSize: isCompact ? '9px' : '10px',
                                                                         fontWeight: '700',
@@ -1582,7 +1595,9 @@ function SearchResults() {
                                                 <div style={{
                                                     display: 'flex', flexDirection: 'column',
                                                     alignItems: 'center', textAlign: 'center',
-                                                    width: isCompact ? '64px' : '80px',
+                                                    minWidth: isCompact ? '80px' : '92px',
+                                                    maxWidth: '112px',
+                                                    padding: '0 6px',
                                                     flexShrink: 0,
                                                     zIndex: 1
                                                 }}>
@@ -1605,14 +1620,15 @@ function SearchResults() {
                                                             <div style={{
                                                                 fontWeight: '800', color: '#0F172A',
                                                                 fontSize: isCompact ? '11px' : '13px',
-                                                                whiteSpace: 'nowrap'
+                                                                marginTop: '6px',
+                                                                lineHeight: '1.25'
                                                             }}>
                                                                 {journey.dest}
                                                             </div>
                                                             <div style={{
                                                                 fontSize: isCompact ? '10px' : '11px',
                                                                 color: '#94A3B8',
-                                                                whiteSpace: 'nowrap'
+                                                                lineHeight: '1.25'
                                                             }}>
                                                                 {journey.destSub}
                                                             </div>
@@ -1623,14 +1639,14 @@ function SearchResults() {
                                                                 fontSize: isCompact ? '10px' : '11px',
                                                                 fontWeight: '800', color: '#0F172A',
                                                                 marginTop: '6px',
-                                                                whiteSpace: 'nowrap'
+                                                                lineHeight: '1.25'
                                                             }}>
                                                                 {journey.legs[i + 1].from}
                                                             </span>
                                                             <span style={{
                                                                 fontSize: isCompact ? '9px' : '10px',
                                                                 color: '#94A3B8',
-                                                                whiteSpace: 'nowrap'
+                                                                lineHeight: '1.25'
                                                             }}>
                                                                 {journey.legs[i + 1].fromSub}
                                                             </span>
