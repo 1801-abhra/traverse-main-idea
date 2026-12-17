@@ -516,13 +516,8 @@ export function getTopRoutePerPersona(candidates) {
     const fastestByTime = [...candidates]
         .sort((a, b) => a.totalTime - b.totalTime)
     const fastestRoute = fastestByTime[0]
-    // Wrap in same format as other ranked routes
-    const fastestWrapped = {
-        route: fastestRoute,
-        ccFinal: 0.999, // highest priority
-        cc1: 0.999, cc2: 0.999, cc3: 0.999,
-        id: fastestRoute.id,
-    }
+    // Look up this route in the 'fastest' TOPSIS ranking for real CC scores
+    const fastestWrapped = fastest.find(r => r.route.id === fastestRoute.id) || fastest[0]
     const fastestSig = modeSig(fastestWrapped)
 
     // RULE 4: Comfortable = best comfort route excluding flight
@@ -555,15 +550,10 @@ export function getTopRoutePerPersona(candidates) {
             (r.route.totalCost === bestNonFlight.totalCost &&
                 r.route.totalTime === bestNonFlight.totalTime)
         )
-        if (found) comfortRoute = found
-        else {
-            // Wrap the candidate route directly
-            comfortRoute = {
-                route: bestNonFlight,
-                ccFinal: 0.9,
-                cc1: 0.9, cc2: 0.9, cc3: 0.9,
-                id: bestNonFlight.id,
-            }
+        if (found) {
+            comfortRoute = found
+        } else {
+            comfortRoute = comfort.find(r => !r.route.modes.includes('flight')) || comfort[0]
         }
     }
     const comfortSig = modeSig(comfortRoute)

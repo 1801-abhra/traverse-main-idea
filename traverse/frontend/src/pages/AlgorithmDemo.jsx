@@ -868,7 +868,7 @@ NIS = [max_cost, max_time, min_comfort, min_reliability, max_transfers]
 No real route achieves PIS. It is a mathematical reference.
 CC → 1.0 means: close to PIS, far from NIS (best route)
 CC → 0.0 means: close to NIS, far from PIS (worst route)
-AI Match % = CC × 100`}
+Match score % = CC × 100`}
                                 color="#22C55E"
                             />
                         </div>
@@ -1043,7 +1043,7 @@ AI Match % = CC × 100`}
                                 formula={`CC1(i) = SM1(Aᵢ,PIS) / (SM1(Aᵢ,PIS) + SM1(Aᵢ,NIS))
 CC2(i) = SM2(Aᵢ,PIS) / (SM2(Aᵢ,PIS) + SM2(Aᵢ,NIS))
 CC3(i) = SM3(Aᵢ,PIS) / (SM3(Aᵢ,PIS) + SM3(Aᵢ,NIS))
-CCfinal = (CC1 + CC2 + CC3) / 3   →   AI Match % = CCfinal × 100`}
+CCfinal = (CC1 + CC2 + CC3) / 3   →   Match score % = CCfinal × 100`}
                             />
 
                             {steps.allScored
@@ -1095,7 +1095,7 @@ CCfinal = (CC1 + CC2 + CC3) / 3   →   AI Match % = CCfinal × 100`}
                                                     }}>
                                                         {(r.ccFinal * 100).toFixed(1)}%
                                                     </div>
-                                                    <div style={{ fontSize: '10px', color: '#94A3B8' }}>AI Match</div>
+                                                    <div style={{ fontSize: '10px', color: '#94A3B8' }}>Match score</div>
                                                 </div>
                                             </div>
 

@@ -1712,7 +1712,7 @@ function SearchResults() {
                                                 whiteSpace: 'nowrap',
                                                 flexShrink: 0,
                                               }}>
-                                                AI Match
+                                                Match score
                                               </div>
                                               <div style={{
                                                 flex: 1,
