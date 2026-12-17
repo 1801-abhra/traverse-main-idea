@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
+import { API_URL } from '../config';
 
 function Register() {
   const [form, setForm] = useState({
@@ -25,7 +26,7 @@ function Register() {
     try {
       localStorage.clear();
       await axios.post(
-        'https://traverse-unicab-backend-2df13b58c562.herokuapp.com/api/auth/register',
+        `${API_URL}/api/auth/register`,
         form,
         { withCredentials: false }
       );

@@ -1,0 +1,11 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"test": {
+			"dependsOn": ["^build:frontend-test", "^test-fixture-inputs"]
+		},
+		"test-fixture-inputs": {
+			"inputs": ["$TURBO_EXTENDS$", "src/**", "tsconfig*.json"]
+		}
+	}
+}

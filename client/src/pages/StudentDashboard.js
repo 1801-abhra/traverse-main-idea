@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import HimachalBackground from '../components/HimachalBackground';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +10,7 @@ import Spinner from '../components/Spinner';
 import AboutModal from '../components/AboutModal';
 import Toast from '../components/Toast';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Polyline } from 'react-leaflet';
+import { API_URL, STADIA_TILE_URL } from '../config';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -32,20 +33,54 @@ const ROUTES = [
     fare6: getNightSurgeFare(300),
     disc4: null,
     disc6: null,
-    coords: [30.8826, 77.1490]
+    coords: [31.0090935, 77.0882176],
+    roadDistance: 3
   },
-  { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833] },
-  { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734] },
-  { destination: 'Kandaghat', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [30.9833, 77.1167] },
-  { destination: 'Solan', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [30.9045, 77.0967] },
-  { destination: 'Heritage Park Solan', fare4: 1500, fare6: 1800, disc4: 1350, disc6: 1620, coords: [30.9045, 77.0967] },
-  { destination: 'Chail', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [30.9667, 77.2000] },
-  { destination: 'Sadhupul', fare4: 1400, fare6: 1800, disc4: 1260, disc6: 1620, coords: [30.9500, 77.1667] },
-  { destination: 'Kufri', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.0833, 77.2667] },
-  { destination: 'Mashobra', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.1333, 77.2167] },
-  { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000] },
-  { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500] },
-  { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490] },
+  {
+    destination: 'Resort Eutopia',
+    fare4: 250,
+    fare6: 350,
+    disc4: null,
+    disc6: null,
+    coords: [31.0087262, 77.0965670],
+    roadDistance: 4
+  },
+  {
+    destination: 'Grub Hub',
+    fare4: 250,
+    fare6: 350,
+    disc4: null,
+    disc6: null,
+    coords: [31.0035513, 77.0877388],
+    roadDistance: 5
+  },
+  { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833], roadDistance: 45 },
+  { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734], roadDistance: 24 },
+  { destination: 'Kandaghat', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [30.9833, 77.1167], roadDistance: 12 },
+  { destination: 'Solan', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [30.9045, 77.0967], roadDistance: 45 },
+  { destination: 'Heritage Park Solan', fare4: 1500, fare6: 1800, disc4: 1350, disc6: 1620, coords: [30.9045, 77.0967], roadDistance: 47 },
+  { destination: 'Chail', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [30.9667, 77.2000], roadDistance: 45 },
+  { destination: 'Sadhupul', fare4: 1400, fare6: 1800, disc4: 1260, disc6: 1620, coords: [30.9500, 77.1667], roadDistance: 35 },
+  { destination: 'Kufri', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.0833, 77.2667], roadDistance: 45 },
+  { destination: 'Mashobra', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.1333, 77.2167], roadDistance: 30 },
+  { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000], roadDistance: 55 },
+  { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500], roadDistance: 65 },
+  { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490], roadDistance: 0 },
+  { destination: 'Kalka', fare4: 2400, fare6: 3100, disc4: 2160, disc6: 2790, coords: [30.8384, 76.9479], roadDistance: 140 },
+  { destination: 'Kasauli', fare4: 1800, fare6: 2400, disc4: 1620, disc6: 2160, coords: [30.8993, 76.9618], roadDistance: 120 },
+  { destination: 'Chandigarh Railway Station', fare4: 3300, fare6: 4300, disc4: 2970, disc6: 3870, coords: [30.7333, 76.7794], roadDistance: 200 },
+  { destination: 'Chandigarh Sector 43', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7046, 76.7179], roadDistance: 220 },
+  { destination: 'Chandigarh Sector 17', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7411, 76.7830], roadDistance: 220 },
+  { destination: 'Mohali Airport', fare4: 4050, fare6: 5300, disc4: 3645, disc6: 4770, coords: [30.6735, 76.7885], roadDistance: 250 },
+  { destination: 'Ambala Railway Station', fare4: 4700, fare6: 6100, disc4: 4230, disc6: 5490, coords: [30.3782, 76.7767], roadDistance: 280 },
+  { destination: 'Amritsar', fare4: 10500, fare6: 13700, disc4: 9450, disc6: 12330, coords: [31.6340, 74.8723], roadDistance: 660 },
+  { destination: 'Gurgaon', fare4: 11700, fare6: 15500, disc4: 10530, disc6: 13950, coords: [28.4595, 77.0266], roadDistance: 740 },
+  { destination: 'Delhi', fare4: 11500, fare6: 15100, disc4: 10350, disc6: 13590, coords: [28.6139, 77.2090], roadDistance: 720 },
+  { destination: 'Patiala', fare4: 5000, fare6: 6500, disc4: 4500, disc6: 5850, coords: [30.3398, 76.3869], roadDistance: 300 },
+  { destination: 'Manali', fare4: 8600, fare6: 11400, disc4: 7740, disc6: 10260, coords: [32.2396, 77.1887], roadDistance: 560 },
+  { destination: 'Mandi', fare4: 4900, fare6: 6500, disc4: 4410, disc6: 5850, coords: [31.7085, 76.9318], roadDistance: 320 },
+  { destination: 'Hamirpur', fare4: 4800, fare6: 6400, disc4: 4320, disc6: 5760, coords: [31.6862, 76.5215], roadDistance: 300 },
+  { destination: 'Haridwar', fare4: 9000, fare6: 11800, disc4: 8100, disc6: 10620, coords: [29.9457, 78.1642], roadDistance: 560 },
 ];
 
 const JUIT_COORDS = [30.8826, 77.1490];
@@ -60,11 +95,197 @@ function FlyTo({ coords }) {
   return null;
 }
 
+// Robust coordinate resolver with exact and partial matching for all destinations
+const getDestinationCoordinates = (destinationName) => {
+  if (!destinationName) return null;
+  const name = destinationName.trim();
+
+  // 1. Exact match in ROUTES
+  const directMatch = ROUTES.find(r => r.destination === name || r.destination.toLowerCase() === name.toLowerCase());
+  if (directMatch?.coords) return directMatch.coords;
+
+  // 2. Exact fallback for key landmarks & routes
+  const lower = name.toLowerCase();
+  if (lower.includes('eutopia')) return [31.0087262, 77.0965670];
+  if (lower.includes('grub')) return [31.0035513, 77.0877388];
+  if (lower.includes('waknaghat') && !lower.includes('resort')) return [31.0090935, 77.0882176];
+  if (lower.includes('juit')) return JUIT_COORDS;
+  if (lower.includes('shoghi')) return [31.0167, 77.1833];
+  if (lower.includes('shimla')) return [31.1048, 77.1734];
+  if (lower.includes('kandaghat')) return [30.9833, 77.1167];
+  if (lower.includes('heritage')) return [30.9045, 77.0967];
+  if (lower.includes('solan')) return [30.9045, 77.0967];
+  if (lower.includes('chail')) return [30.9667, 77.2000];
+  if (lower.includes('sadhupul')) return [30.9500, 77.1667];
+  if (lower.includes('kufri')) return [31.0833, 77.2667];
+  if (lower.includes('mashobra')) return [31.1333, 77.2167];
+  if (lower.includes('tatapani')) return [31.2833, 77.2000];
+  if (lower.includes('narkanda')) return [31.4167, 77.4500];
+
+  // 3. Partial match in ROUTES
+  const partialMatch = ROUTES.find(r => 
+    r.destination.toLowerCase().includes(lower) || 
+    lower.includes(r.destination.toLowerCase())
+  );
+  if (partialMatch?.coords) return partialMatch.coords;
+
+  return null;
+};
+
+const getPickupCoordinates = (pickupName) => {
+  if (!pickupName) return JUIT_COORDS;
+  return getDestinationCoordinates(pickupName) || JUIT_COORDS;
+};
+
+// Smooth 60fps car marker interpolation between GPS updates (like Uber/Rapido)
+function SmoothCarMarker({ position, driverInfo }) {
+  const markerRef = React.useRef(null);
+  const animRef = React.useRef(null);
+  const currentCoordsRef = React.useRef(position);
+
+  const pLat = position ? position[0] : null;
+  const pLng = position ? position[1] : null;
+
+  React.useEffect(() => {
+    if (!position || !markerRef.current) return;
+    const prev = currentCoordsRef.current;
+
+    if (!prev) {
+      currentCoordsRef.current = position;
+      markerRef.current.setLatLng(position);
+      return;
+    }
+
+    const startLat = prev[0];
+    const startLng = prev[1];
+    const targetLat = position[0];
+    const targetLng = position[1];
+
+    const dist = Math.hypot(targetLat - startLat, targetLng - startLng);
+    if (dist < 0.000005 || dist > 0.02) {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+      currentCoordsRef.current = position;
+      markerRef.current.setLatLng(position);
+      return;
+    }
+
+    const duration = 3500;
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 2);
+
+      const curLat = startLat + (targetLat - startLat) * ease;
+      const curLng = startLng + (targetLng - startLng) * ease;
+
+      if (markerRef.current) {
+        markerRef.current.setLatLng([curLat, curLng]);
+      }
+      currentCoordsRef.current = [curLat, curLng];
+
+      if (progress < 1) {
+        animRef.current = requestAnimationFrame(step);
+      }
+    };
+
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    animRef.current = requestAnimationFrame(step);
+
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pLat, pLng]);
+
+  return (
+    <Marker
+      ref={markerRef}
+      position={position}
+      icon={L.divIcon({
+        html: `<div class="driver-marker-pulse" style="background:#e63946;color:#ffffff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;font-size:20px;box-shadow:0 3px 12px rgba(230,57,70,0.6);">🚗</div>`,
+        className: 'driver-smooth-marker',
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
+      })}
+    >
+      <Popup>
+        <b>{driverInfo?.name || 'Your Driver'}</b><br/>
+        {driverInfo?.vehicleNumber || ''}
+      </Popup>
+    </Marker>
+  );
+}
+
+// Uber-style Map Controller for auto-fit bounds and intelligent centering
+function ActiveRideMapController({ driverLocation, pickupCoords, dropoffCoords, rideStatus }) {
+  const map = useMap();
+  const prevStatusRef = React.useRef(rideStatus);
+  const hadDriverLocationRef = React.useRef(false);
+  const lastFitTimeRef = React.useRef(0);
+
+  const currentTargetCoords = (rideStatus === 'ontheway') 
+    ? (dropoffCoords || JUIT_COORDS)
+    : (pickupCoords || JUIT_COORDS);
+
+  const dLat = driverLocation ? driverLocation[0] : null;
+  const dLng = driverLocation ? driverLocation[1] : null;
+  const tLat = currentTargetCoords ? currentTargetCoords[0] : null;
+  const tLng = currentTargetCoords ? currentTargetCoords[1] : null;
+
+  React.useEffect(() => {
+    if (!map) return;
+
+    // Center on pickup point when driver accepts before first GPS fix
+    if (!driverLocation && pickupCoords) {
+      map.setView(pickupCoords, 15, { animate: true });
+      return;
+    }
+
+    if (driverLocation && currentTargetCoords) {
+      const isFirstDriverLoc = !hadDriverLocationRef.current;
+      const statusChanged = prevStatusRef.current !== rideStatus;
+      prevStatusRef.current = rideStatus;
+
+      const bounds = L.latLngBounds([driverLocation, currentTargetCoords]);
+      const now = Date.now();
+      const timeSinceLastFit = now - lastFitTimeRef.current;
+
+      let outOfView = false;
+      try {
+        const viewport = map.getBounds();
+        const driverVisible = viewport.contains(L.latLng(driverLocation));
+        const targetVisible = viewport.contains(L.latLng(currentTargetCoords));
+        outOfView = !driverVisible || !targetVisible;
+      } catch (e) {
+        outOfView = true;
+      }
+
+      if (isFirstDriverLoc || statusChanged || (outOfView && timeSinceLastFit > 6000)) {
+        hadDriverLocationRef.current = true;
+        lastFitTimeRef.current = now;
+
+        map.fitBounds(bounds, {
+          padding: [60, 60],
+          maxZoom: 16,
+          animate: true,
+          duration: 1.2
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dLat, dLng, tLat, tLng, rideStatus, map]);
+
+  return null;
+}
+
 function StudentDashboard() {
   const [booking, setBooking] = useState(false);
   const [completedRide, setCompletedRide] = useState(null);
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptRide, setReceiptRide] = useState(null);
+  // eslint-disable-next-line no-unused-vars
   const [sharedPassengers, setSharedPassengers] = useState([]);
   const [fullRouteCoords, setFullRouteCoords] = useState([]);
   const [studentLocation, setStudentLocation] = useState(null);
@@ -95,7 +316,83 @@ function StudentDashboard() {
   const [fare, setFare] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
   const [selectedRoute, setSelectedRoute] = useState(null);
+  const [searchText, setSearchText] = useState('');
+  const [showSearchResults, setShowSearchResults] = useState(false);
+
+  useEffect(() => {
+    if (!selectedRoute) {
+      setSearchText('');
+    }
+  }, [selectedRoute]);
+
+  useEffect(() => {
+    const handleClickOutside = () => setShowSearchResults(false);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
+
+  const handleSelectDestination = (destName) => {
+    let route = ROUTES.find(r => r.destination === destName);
+    if (selectedPickup !== 'JUIT Campus, Waknaghat' && destName === 'JUIT Campus, Waknaghat') {
+      const reverseRoute = ROUTES.find(r => r.destination === selectedPickup);
+      if (reverseRoute) {
+        route = {
+          ...route,
+          destination: 'JUIT Campus, Waknaghat',
+          fare4: reverseRoute.fare4,
+          disc4: reverseRoute.disc4,
+          fare6: reverseRoute.fare6,
+          disc6: reverseRoute.disc6,
+          coords: JUIT_COORDS,
+          roadDistance: reverseRoute.roadDistance,
+          isReverse: true,
+          originalPickup: selectedPickup
+        };
+      }
+    }
+    setSelectedRoute(route || null);
+    setSelectedVehicle(null);
+    setPassengerCount(1);
+    setFare(null);
+    if (route) {
+      setDestCoords(route.coords);
+      setMapCenter(route.coords);
+      setDistance(route.roadDistance || calculateDistance(JUIT_COORDS, route.coords));
+      if (rideType === 'shared') {
+        const pickup = selectedPickup || 'JUIT Campus, Waknaghat';
+        const dropoff = route.destination;
+        axios.get(
+          `${API}/api/rides/shared/available?pickup=${encodeURIComponent(pickup)}&dropoff=${encodeURIComponent(dropoff)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        ).then(res => setSharedRides(res.data))
+          .catch(err => console.log('Failed to fetch shared rides'));
+      }
+    } else {
+      setDestCoords(null);
+      setDistance(null);
+      setSharedRides([]);
+    }
+  };
   const [selectedVehicle, setSelectedVehicle] = useState(null);
+  const [passengerCount, setPassengerCount] = useState(1);
+
+  const handlePassengerCountChange = (count) => {
+    setPassengerCount(count);
+    if (selectedVehicle === '6+1' && selectedRoute) {
+      if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
+        const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+        const hour = checkTime.getHours();
+        const isNight = hour >= 21 || hour < 7;
+        setFare(count <= 4 ? (isNight ? 300 : 200) : (isNight ? 450 : 300));
+      } else {
+        if (count <= 4) {
+          setFare(selectedRoute.disc4 || selectedRoute.fare4);
+        } else {
+          setFare(selectedRoute.disc6 || selectedRoute.fare6);
+        }
+      }
+    }
+  };
 
   const getSosWhatsAppUrl = () => {
     if (!activeRide) return '#';
@@ -124,6 +421,8 @@ function StudentDashboard() {
   const activeRideRef = React.useRef(null);
   const studentLocationRef = React.useRef(null);
   const selectedVehicleRef = React.useRef(null);
+  const routeTargetRef = useRef('pickup');
+  const destCoordsForTrackingRef = useRef(null);
 
   React.useEffect(() => {
     if (activeRide && activeRide.status === 'searching') {
@@ -154,6 +453,7 @@ function StudentDashboard() {
         setSearchTimeout(null);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide?.status, activeRide?._id, activeRide?.createdAt]);
 
   React.useEffect(() => {
@@ -173,7 +473,7 @@ function StudentDashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
   const token = localStorage.getItem('token');
-  const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+  const API = API_URL;
   const showToast = React.useCallback((message, type = 'info') => {
     setToast({ message, type });
   }, []);
@@ -181,11 +481,27 @@ function StudentDashboard() {
   useEffect(() => {
     fetchActiveRide();
     const handleVisibilityChange = () => {
-      if (!document.hidden) fetchActiveRide();
+      if (!document.hidden) {
+        fetchActiveRide();
+        // If no active ride check if there's a completed ride pending rating
+        setTimeout(() => {
+          if (!activeRide && !completedRide) {
+            // Check last completed ride for rating
+            axios.get(`${API}/api/rides/last-completed`, 
+              { headers: { Authorization: `Bearer ${token}` } }
+            ).then(res => {
+              if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
+                setCompletedRide(res.data);
+              }
+            }).catch(() => {});
+          }
+        }, 1000);
+      }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRide, completedRide]);
 
   useEffect(() => {
     if (activeRide && (activeRide.status === 'accepted' || activeRide.status === 'ontheway')) {
@@ -209,16 +525,44 @@ function StudentDashboard() {
 
       getFullRoute(activeRide.pickup, activeRide.dropoff);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide?.status, activeRide?._id]);
 
   useEffect(() => {
-    if (socket) socket.disconnect();
+    const currentToken = localStorage.getItem('token');
+    if (!currentToken) return;
+    if (socket) {
+      socket.disconnect();
+      socket = null;
+    }
     socket = io(API, {
-      transports: ['polling', 'websocket'],
+      auth: (cb) => {
+        cb({ token: localStorage.getItem('token') });
+      },
+      transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000
     });
+
+    socket.on('connect', () => {
+      console.log('Socket connected/reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'student' });
+    });
+
+    socket.on('reconnect', () => {
+      console.log('Socket reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'student' });
+      // Also fetch latest state after reconnect
+      fetchActiveRide();
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('Socket disconnected:', reason);
+    });
+
     socket.emit('join', { userId: user._id, role: 'student' });
     requestNotificationPermission().then(fcmToken => {
       if (fcmToken) {
@@ -235,6 +579,8 @@ function StudentDashboard() {
       setMessage(`🚗 ${ride.driver.name} accepted your ride!`);
       showToast(`🚗 ${ride.driver.name} accepted your ride!`, 'accepted');
       getFullRoute(ride.pickup, ride.dropoff);
+      routeTargetRef.current = 'pickup';
+      destCoordsForTrackingRef.current = getDestinationCoordinates(ride.dropoff);
     });
             socket.on('ride:cancelled', ({ rideId }) => {
       setSharedRides(prev => prev.filter(r => r._id?.toString() !== rideId?.toString()));
@@ -267,6 +613,8 @@ function StudentDashboard() {
       if (ride.status === 'ontheway') {
         setMessage('🚗 Driver is on the way!');
         showToast('🚗 Driver is on the way!', 'info');
+        routeTargetRef.current = 'destination';
+        destCoordsForTrackingRef.current = getDestinationCoordinates(ride.dropoff || activeRideRef.current?.dropoff);
       }
       if (ride.status === 'completed') {
         setMessage('✅ Ride completed! Please rate your experience.');
@@ -274,6 +622,8 @@ function StudentDashboard() {
         setReceiptRide(ride);
         showToast('✅ Ride completed! Please rate your experience.', 'success');
         setDriverLocation(null);
+        routeTargetRef.current = 'pickup';
+        destCoordsForTrackingRef.current = null;
       }
     });
     socket.on('ride:matched', ({ message, ride }) => {
@@ -285,7 +635,15 @@ function StudentDashboard() {
       if (lat !== undefined && lng !== undefined) {
         const driverCoords = [lat, lng];
         setDriverLocation(driverCoords);
-        const currentTarget = studentLocationRef.current || JUIT_COORDS;
+        let currentTarget;
+        if (routeTargetRef.current === 'destination') {
+          if (!destCoordsForTrackingRef.current && activeRideRef.current?.dropoff) {
+            destCoordsForTrackingRef.current = getDestinationCoordinates(activeRideRef.current.dropoff);
+          }
+          currentTarget = destCoordsForTrackingRef.current || JUIT_COORDS;
+        } else {
+          currentTarget = studentLocationRef.current || JUIT_COORDS;
+        }
         getRoute(driverCoords, currentTarget);
       }
     });
@@ -296,7 +654,11 @@ function StudentDashboard() {
     });
 
     socket.on('ride:passenger-left', ({ message, ride }) => {
-      setActiveRide(ride);
+      if (ride && ride.status !== 'cancelled') {
+        setActiveRide(ride);
+      } else {
+        setActiveRide(null);
+      }
       setMessage(message);
       showToast(message, 'warning');
     });
@@ -315,20 +677,36 @@ function StudentDashboard() {
         }
       }
     });
-    return () => socket.disconnect();
+    return () => {
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+      }
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (selectedRoute?.destination === 'Waknaghat' && selectedVehicle) {
-      const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+    if ((selectedRoute?.destination === 'Waknaghat' || (selectedRoute?.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) && selectedVehicle) {
+      const checkTime = isScheduled && scheduledTime ? 
+        new Date(scheduledTime) : new Date();
       const hour = checkTime.getHours();
       const isNight = hour >= 21 || hour < 7;
+
       if (selectedVehicle === '4+1') {
+        // 4+1 always uses 4+1 rate
         setFare(isNight ? 300 : 200);
-      } else {
-        setFare(isNight ? 450 : 300);
+      } else if (selectedVehicle === '6+1') {
+        if (passengerCount <= 4) {
+          // 6+1 with 1-4 passengers gets 4+1 rate
+          setFare(isNight ? 300 : 200);
+        } else {
+          // 6+1 with 5-6 passengers gets 6+1 rate
+          setFare(isNight ? 450 : 300);
+        }
       }
     }
-  }, [scheduledTime, isScheduled, selectedRoute, selectedVehicle]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scheduledTime, isScheduled, selectedRoute, selectedVehicle, passengerCount]);
 
   useEffect(() => {
     if (rideType === 'shared' && selectedRoute) {
@@ -342,16 +720,23 @@ function StudentDashboard() {
     } else if (rideType === 'private') {
       setSharedRides([]);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rideType, selectedRoute]);
 
   // Auto-poll every 15 seconds as fallback for real-time updates
   useEffect(() => {
     const interval = setInterval(() => {
-      if (activeRide && activeRide.status !== 'completed' && activeRide.status !== 'cancelled') {
-        fetchActiveRide();
+      if (activeRide) {
+        if (activeRide.status === 'searching') {
+          fetchActiveRide(); // Poll every 3 seconds while searching
+        } else if (activeRide.status === 'accepted' || 
+                   activeRide.status === 'ontheway') {
+          fetchActiveRide(); // Poll every 3 seconds during ride
+        }
       }
-    }, 5000);
+    }, 3000); // 3 seconds
     return () => clearInterval(interval);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide]);
 
   const bookRide = async (e) => {
@@ -374,14 +759,28 @@ function StudentDashboard() {
 
     setBooking(true);
     let finalFare = fare;
-    if (selectedRoute.destination === 'Waknaghat') {
-      const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+    if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
+      const checkTime = isScheduled && scheduledTime ? 
+        new Date(scheduledTime) : new Date();
       const hour = checkTime.getHours();
       const isNight = hour >= 21 || hour < 7;
+      
       if (selectedVehicle === '4+1') {
         finalFare = isNight ? 300 : 200;
-      } else {
-        finalFare = isNight ? 450 : 300;
+      } else if (selectedVehicle === '6+1') {
+        finalFare = passengerCount <= 4 
+          ? (isNight ? 300 : 200)
+          : (isNight ? 450 : 300);
+      }
+    } else {
+      if (!finalFare || finalFare <= 0) {
+        if (selectedVehicle === '4+1') {
+          finalFare = selectedRoute.disc4 || selectedRoute.fare4;
+        } else if (selectedVehicle === '6+1') {
+          finalFare = passengerCount <= 4 
+            ? (selectedRoute.disc4 || selectedRoute.fare4)
+            : (selectedRoute.disc6 || selectedRoute.fare6);
+        }
       }
     }
 
@@ -406,7 +805,15 @@ function StudentDashboard() {
       } else {
         const res = await axios.post(
           `${API}/api/rides/book`,
-          { pickup, dropoff, fare: finalFare, vehicleType: selectedVehicle, scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null },
+          {
+            pickup,
+            dropoff,
+            fare: finalFare,
+            vehicleType: selectedVehicle,
+            passengerCount: rideType === 'private' ? passengerCount : 1,
+            fareType: selectedVehicle === '6+1' && passengerCount <= 4 ? '4+1' : selectedVehicle,
+            scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null
+          },
           { headers: { Authorization: `Bearer ${token}` } }
         );
         setActiveRide(res.data);
@@ -427,9 +834,12 @@ function StudentDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setActiveRide(null);
+      routeTargetRef.current = 'pickup';
+      destCoordsForTrackingRef.current = null;
       setFare(null);
       setSelectedVehicle(null);
       setSelectedRoute(null);
+      setPassengerCount(1);
       setMessage('');
       showToast(res.data.message || 'Ride cancelled', 'warning');
     } catch (err) {
@@ -513,6 +923,7 @@ function StudentDashboard() {
       }, 30000);
       return () => clearInterval(interval);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRide, selectedVehicle]);
 
   // Recheck driver availability when student comes back to app
@@ -524,6 +935,7 @@ function StudentDashboard() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const checkDriversAvailable = async (vehicleType) => {
@@ -547,20 +959,45 @@ function StudentDashboard() {
       );
       if (res.data) {
         setActiveRide(res.data);
+        if (res.data && res.data.status === 'ontheway') {
+          routeTargetRef.current = 'destination';
+          destCoordsForTrackingRef.current = getDestinationCoordinates(res.data.dropoff);
+        } else {
+          routeTargetRef.current = 'pickup';
+          if (res.data?.dropoff) {
+            destCoordsForTrackingRef.current = getDestinationCoordinates(res.data.dropoff);
+          }
+        }
         setFare(res.data.fare);
       } else {
-        // Only clear if no completed ride waiting for rating
-        if (!completedRide) {
-          setActiveRide(null);
+        // Ride completed or not found
+        // But check if we were in a completed state
+        if (activeRide && activeRide.status === 'completed') {
+          setCompletedRide(activeRide); // Save for rating
+        } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+          axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+            .then(res => {
+              if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
+                setCompletedRide(res.data);
+              }
+            })
+            .catch(() => {});
         }
-      }
-    } catch (err) {
-      console.log('No active ride');
-      // Only clear if we are sure there is no active ride
-      // Do not clear if there was a network error
-      if (err.response && err.response.status === 404) {
         if (!completedRide) setActiveRide(null);
       }
+    } catch (err) {
+      if (activeRide && activeRide.status === 'completed') {
+        setCompletedRide(activeRide);
+      } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+        axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+          .then(res => {
+            if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
+              setCompletedRide(res.data);
+            }
+          })
+          .catch(() => {});
+      }
+      if (!completedRide) setActiveRide(null);
     } finally {
       setPageLoading(false);
     }
@@ -581,12 +1018,15 @@ function StudentDashboard() {
   };
   const leaveSharedRide = async () => {
     try {
-      const res = await axios.put(
+      await axios.put(
         `${API}/api/rides/leave-shared/${activeRide._id}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setActiveRide(null);
+      routeTargetRef.current = 'pickup';
+      destCoordsForTrackingRef.current = null;
+      setDriverLocation(null);
       setFare(null);
       setSelectedVehicle(null);
       setSelectedRoute(null);
@@ -616,6 +1056,8 @@ function StudentDashboard() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setActiveRide(null);
+      routeTargetRef.current = 'pickup';
+      destCoordsForTrackingRef.current = null;
       setFare(null);
       setSelectedVehicle(null);
       setSelectedRoute(null);
@@ -629,12 +1071,31 @@ function StudentDashboard() {
       setShowCancelPopup(false);
     }
   };
-    const dismissRating = () => {
+  const getDismissedRatingIds = () => {
+    try {
+      return JSON.parse(localStorage.getItem(`dismissedRatings_${user?._id}`) || '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  const dismissRating = () => {
+    const rideIdToDismiss = (completedRide || activeRide || receiptRide)?._id;
+    if (rideIdToDismiss) {
+      const ids = getDismissedRatingIds();
+      if (!ids.includes(rideIdToDismiss)) {
+        localStorage.setItem(
+          `dismissedRatings_${user?._id}`,
+          JSON.stringify([rideIdToDismiss, ...ids].slice(0, 20))
+        );
+      }
+    }
     setRated(false);
     setRating(0);
     setActiveRide(null);
     setCompletedRide(null);
     setShowReceipt(false);
+    setPassengerCount(1);
     setMessage('');
   };
 
@@ -670,6 +1131,10 @@ function StudentDashboard() {
     } catch (err) {
       console.log('Logout error:', err);
     }
+    if (socket) {
+      socket.disconnect();
+      socket = null;
+    }
     localStorage.clear();
     navigate('/login');
   };
@@ -686,6 +1151,7 @@ function StudentDashboard() {
     completed: 'Ride Completed ✓',
     cancelled: 'Cancelled'
   };
+  // eslint-disable-next-line no-unused-vars
   const getWaknaFare = (base4, base6, vehicleType) => {
     const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
     const hour = checkTime.getHours();
@@ -715,6 +1181,10 @@ function StudentDashboard() {
         /* Smooth Uber-like car marker gliding */
         .driver-live-marker {
           transition: transform 1.2s cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+          will-change: transform;
+        }
+        .driver-smooth-marker {
+          transition: none !important;
           will-change: transform;
         }
         
@@ -1198,82 +1668,88 @@ function StudentDashboard() {
                 </div>
 
                 <div style={styles.mapWrapper}>
-                  <MapContainer
-                    center={driverLocation || (ROUTES.find(r => r.destination === activeRide.pickup)?.coords || JUIT_COORDS)}
-                    zoom={13}
-                    style={{ height: '300px', width: '100%' }}
-                  >
-                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                  {(() => {
+                    const activePickupCoords = getPickupCoordinates(activeRide.pickup);
+                    const activeDropoffCoords = getDestinationCoordinates(activeRide.dropoff);
 
-                    {/* Overall Journey Dashed Reference Line (Pickup -> Dropoff) */}
-                    {fullRouteCoords.length > 0 && (
-                      <Polyline
-                        positions={fullRouteCoords}
-                        color='#888888'
-                        weight={3}
-                        opacity={0.5}
-                        dashArray='6 6'
-                      />
-                    )}
-
-                    {/* Live Active Driving Route Line */}
-                    {routeCoords.length > 0 && (
-                      <Polyline
-                        positions={routeCoords}
-                        color='#e63946'
-                        weight={5}
-                        opacity={0.9}
-                      />
-                    )}
-
-                    {/* Pickup Marker */}
-                    <Marker
-                      position={(ROUTES.find(r => r.destination === activeRide.pickup)?.coords || JUIT_COORDS)}
-                      icon={L.divIcon({
-                        html: `<div style="background:#10b981;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🟢 ${activeRide.pickup || 'Pickup'}</div>`,
-                        className: '',
-                        iconSize: [90, 26],
-                        iconAnchor: [45, 13]
-                      })}
-                    >
-                      <Popup>Pickup: {activeRide.pickup}</Popup>
-                    </Marker>
-
-                    {/* Destination Marker */}
-                    {(ROUTES.find(r => r.destination === activeRide.dropoff)?.coords || (activeRide.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null)) && (
-                      <Marker
-                        position={(ROUTES.find(r => r.destination === activeRide.dropoff)?.coords || (activeRide.dropoff === 'JUIT Campus, Waknaghat' ? JUIT_COORDS : null))}
-                        icon={L.divIcon({
-                          html: `<div style="background:#ef4444;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🏁 ${activeRide.dropoff || 'Destination'}</div>`,
-                          className: '',
-                          iconSize: [90, 26],
-                          iconAnchor: [45, 13]
-                        })}
+                    return (
+                      <MapContainer
+                        center={activePickupCoords || JUIT_COORDS}
+                        zoom={14}
+                        style={{ height: '300px', width: '100%' }}
                       >
-                        <Popup>Destination: {activeRide.dropoff}</Popup>
-                      </Marker>
-                    )}
+                        <TileLayer
+  url={STADIA_TILE_URL}
+  attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
+  maxZoom={20}
+/>
 
-                    {/* Live Driver Car Marker */}
-                    {driverLocation ? (
-                      <Marker
-                        position={driverLocation}
-                        icon={L.divIcon({
-                          html: `<div class="driver-marker-pulse" style="background:#e63946;color:#ffffff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2.5px solid #ffffff;font-size:20px;">🚗</div>`,
-                          className: 'driver-live-marker',
-                          iconSize: [40, 40],
-                          iconAnchor: [20, 20]
-                        })}
-                      >
-                        <Popup>
-                          <b>{activeRide.driver?.name || 'Your Driver'}</b><br/>
-                          {activeRide.driver?.vehicleNumber || ''}
-                        </Popup>
-                      </Marker>
-                    ) : null}
+                        {/* Overall Journey Dashed Reference Line (Pickup -> Dropoff) */}
+                        {fullRouteCoords.length > 0 && (
+                          <Polyline
+                            positions={fullRouteCoords}
+                            color='#888888'
+                            weight={3}
+                            opacity={0.5}
+                            dashArray='6 6'
+                          />
+                        )}
 
-                    <FlyTo coords={driverLocation || (ROUTES.find(r => r.destination === activeRide.pickup)?.coords || JUIT_COORDS)} />
-                  </MapContainer>
+                        {/* Live Active Driving Route Line (driver -> pickup in Phase 1, driver -> destination in Phase 2) */}
+                        {routeCoords.length > 0 && (
+                          <Polyline
+                            positions={routeCoords}
+                            color='#e63946'
+                            weight={5}
+                            opacity={0.9}
+                          />
+                        )}
+
+                        {/* Pickup Marker (Visible when approaching pickup, hidden once on the way) */}
+                        {activeRide.status !== 'ontheway' && activePickupCoords && (
+                          <Marker
+                            position={activePickupCoords}
+                            icon={L.divIcon({
+                              html: `<div style="background:#10b981;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🟢 ${activeRide.pickup || 'Pickup'}</div>`,
+                              className: '',
+                              iconSize: [90, 26],
+                              iconAnchor: [45, 13]
+                            })}
+                          >
+                            <Popup>Pickup: ${activeRide.pickup}</Popup>
+                          </Marker>
+                        )}
+
+                        {/* Destination Marker (Always prominent) */}
+                        {activeDropoffCoords && (
+                          <Marker
+                            position={activeDropoffCoords}
+                            icon={L.divIcon({
+                              html: `<div style="background:#ef4444;color:white;padding:3px 8px;border-radius:10px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,0.6);border:2px solid #ffffff;font-weight:700;font-size:11px;white-space:nowrap;">🏁 ${activeRide.dropoff || 'Destination'}</div>`,
+                              className: '',
+                              iconSize: [90, 26],
+                              iconAnchor: [45, 13]
+                            })}
+                          >
+                            <Popup>Destination: ${activeRide.dropoff}</Popup>
+                          </Marker>
+                        )}
+
+                        {/* Live Smooth Car Marker */}
+                        {driverLocation ? (
+                          <SmoothCarMarker position={driverLocation} driverInfo={activeRide.driver} />
+                        ) : null}
+
+                        {/* Intelligent Map Controller (Auto-fit bounds & Smooth Center) */}
+                        <ActiveRideMapController
+                          driverLocation={driverLocation}
+                          pickupCoords={activePickupCoords}
+                          dropoffCoords={activeDropoffCoords}
+                          rideStatus={activeRide.status}
+                        />
+                      </MapContainer>
+                    );
+                  })()}
                 </div>
                 {!driverLocation && (
                   <div style={{ background: 'rgba(230, 57, 70, 0.1)', border: '1px solid rgba(230, 57, 70, 0.3)', borderRadius: '8px', padding: '8px 12px', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1312,7 +1788,7 @@ function StudentDashboard() {
                     </p>
                   </div>
                 )}
-                {(activeRide.student?._id === user._id || activeRide.student === user._id) ? (
+                {((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) ? (
                   <button
                     onClick={cancelRide}
                     style={{
@@ -1347,9 +1823,14 @@ function StudentDashboard() {
                 )}
               </>
             )}
-            {activeRide.status === 'accepted' && (
+            {activeRide.status === 'accepted' && ((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) && (
               <button onClick={() => setShowCancelPopup(true)} style={styles.cancelBtn}>
                 Cancel Ride
+              </button>
+            )}
+            {(activeRide.status === 'accepted' || activeRide.status === 'ontheway') && ((activeRide.student?._id || activeRide.student)?.toString() !== user?._id?.toString()) && (
+              <button onClick={leaveSharedRide} style={styles.cancelBtn}>
+                Leave Shared Ride
               </button>
             )}
 
@@ -1711,6 +2192,7 @@ function StudentDashboard() {
                       setSelectedPickup(e.target.value);
                       setSelectedRoute(null);
                       setSelectedVehicle(null);
+                      setPassengerCount(1);
                       setFare(null);
                       setDestCoords(null);
                       setDistance(null);
@@ -1719,6 +2201,8 @@ function StudentDashboard() {
                   >
                     <option value='JUIT Campus, Waknaghat'>📍 JUIT Campus, Waknaghat</option>
                     <option value='Waknaghat'>Waknaghat</option>
+                    <option value='Resort Eutopia'>Resort Eutopia</option>
+                    <option value='Grub Hub'>Grub Hub</option>
                     <option value='Shoghi'>Shoghi</option>
                     <option value='Shimla'>Shimla</option>
                     <option value='Kandaghat'>Kandaghat</option>
@@ -1730,58 +2214,287 @@ function StudentDashboard() {
                     <option value='Mashobra'>Mashobra</option>
                     <option value='Tatapani'>Tatapani</option>
                     <option value='Narkanda'>Narkanda</option>
+      <option value='Kalka'>Kalka</option>
+      <option value='Kasauli'>Kasauli</option>
+      <option value='Chandigarh Railway Station'>Chandigarh Railway Station</option>
+      <option value='Chandigarh Sector 43'>Chandigarh Sector 43</option>
+      <option value='Chandigarh Sector 17'>Chandigarh Sector 17</option>
+      <option value='Mohali Airport'>Mohali Airport</option>
+      <option value='Ambala Railway Station'>Ambala Railway Station</option>
+      <option value='Amritsar'>Amritsar</option>
+      <option value='Gurgaon'>Gurgaon</option>
+      <option value='Delhi'>Delhi</option>
+      <option value='Patiala'>Patiala</option>
+      <option value='Manali'>Manali</option>
+      <option value='Mandi'>Mandi</option>
+      <option value='Hamirpur'>Hamirpur</option>
+      <option value='Haridwar'>Haridwar</option>
                   </select>
                 </div>
               </div>
 
-              {/* Destination Selector */}
+              {/* Destination Selector - Hybrid UI (Active for both Private and Shared Rides) */}
               <div style={styles.inputGroup}>
                 <label style={styles.label}>DROP-OFF DESTINATION</label>
-                <div style={styles.selectWrapper}>
-                  <select
-                    className="traverse-select"
-                    style={styles.select}
-                    value={selectedRoute ? selectedRoute.destination : ''}
-                    onChange={e => {
-                      const route = ROUTES.find(r => r.destination === e.target.value);
-                      setSelectedRoute(route || null);
-                      setSelectedVehicle(null);
-                      setFare(null);
-                      if (route) {
-                        setDestCoords(route.coords);
-                        setMapCenter(route.coords);
-                        setDistance(calculateDistance(JUIT_COORDS, route.coords));
-                        // Fetch shared rides with new route immediately
-                        if (rideType === 'shared') {
-                          const pickup = selectedPickup || 'JUIT Campus, Waknaghat';
-                          const dropoff = route.destination;
-                          axios.get(
-                            `${API}/api/rides/shared/available?pickup=${encodeURIComponent(pickup)}&dropoff=${encodeURIComponent(dropoff)}`,
-                            { headers: { Authorization: `Bearer ${token}` } }
-                          ).then(res => setSharedRides(res.data))
-                            .catch(err => console.log('Failed to fetch shared rides'));
-                        }
-                      } else {
-                        setDestCoords(null);
-                        setDistance(null);
-                        setSharedRides([]); // Clear shared rides when destination cleared
+
+                {(() => {
+                  const availableRoutes = ROUTES.filter(r => {
+                    if (selectedPickup === 'JUIT Campus, Waknaghat') {
+                      return r.destination !== 'JUIT Campus, Waknaghat';
+                    }
+                    return r.destination === 'JUIT Campus, Waknaghat';
+                  }).map(r => {
+                    if (selectedPickup !== 'JUIT Campus, Waknaghat' && r.destination === 'JUIT Campus, Waknaghat') {
+                      const reverseRoute = ROUTES.find(x => x.destination === selectedPickup);
+                      if (reverseRoute) {
+                        return {
+                          ...r,
+                          fare4: reverseRoute.fare4,
+                          disc4: reverseRoute.disc4,
+                          fare6: reverseRoute.fare6,
+                          disc6: reverseRoute.disc6,
+                          roadDistance: reverseRoute.roadDistance
+                        };
                       }
-                    }}
-                    required
-                  >
-                    <option value=''>Choose destination...</option>
-                    {ROUTES.filter(r => {
-                      if (selectedPickup === 'JUIT Campus, Waknaghat') {
-                        return r.destination !== 'JUIT Campus, Waknaghat';
-                      }
-                      return r.destination === 'JUIT Campus, Waknaghat';
-                    }).map(route => (
-                      <option key={route.destination} value={route.destination}>
-                        {route.destination}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    }
+                    return r;
+                  });
+
+                  const NEARBY_DESTINATIONS = ['Waknaghat', 'Resort Eutopia', 'Grub Hub'];
+                  const nearbyRoutes = availableRoutes.filter(r => NEARBY_DESTINATIONS.includes(r.destination));
+                  const isOtherSelected = selectedRoute && !NEARBY_DESTINATIONS.includes(selectedRoute.destination);
+
+                  // All matching search results using .filter()
+                  const searchResults = availableRoutes.filter(r => {
+                    const query = searchText.trim().toLowerCase();
+                    if (!query) {
+                      return !NEARBY_DESTINATIONS.includes(r.destination);
+                    }
+                    return r.destination.toLowerCase().includes(query);
+                  });
+
+                  return (
+                    <>
+                      {/* PART A - Nearby locations (quick tap cards) */}
+                      {nearbyRoutes.length > 0 && (
+                        <div style={{ marginBottom: '14px' }}>
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            margin: '4px 0 8px 0',
+                            fontSize: '11px',
+                            color: '#9ca3af',
+                            fontWeight: '700',
+                            letterSpacing: '1px',
+                            textTransform: 'uppercase'
+                          }}>
+                            <span style={{ color: '#ef4444' }}>●</span>
+                            <span>Nearby</span>
+                            <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                          </div>
+
+                          <div style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '8px'
+                          }}>
+                            {nearbyRoutes.map(item => {
+                              const isSelected = selectedRoute?.destination === item.destination;
+                              return (
+                                <button
+                                  key={item.destination}
+                                  type="button"
+                                  onClick={() => {
+                                    handleSelectDestination(item.destination);
+                                    setSearchText('');
+                                    setShowSearchResults(false);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '8px 14px',
+                                    borderRadius: '20px',
+                                    fontSize: '13px',
+                                    fontWeight: isSelected ? '700' : '500',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s ease',
+                                    outline: 'none',
+                                    background: isSelected ? 'rgba(230, 57, 70, 0.25)' : '#1a1a1a',
+                                    border: isSelected ? '1.5px solid #e63946' : '1px solid #2e2e2e',
+                                    color: isSelected ? '#ffffff' : '#d1d5db',
+                                    boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none',
+                                    userSelect: 'none'
+                                  }}
+                                >
+                                  <span>📍</span>
+                                  <span>{item.destination}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* PART B - Searchable dropdown for other locations */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        margin: '2px 0 8px 0',
+                        fontSize: '11px',
+                        color: '#9ca3af',
+                        fontWeight: '700',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase'
+                      }}>
+                        <span style={{ color: '#9ca3af' }}>◆</span>
+                        <span>{nearbyRoutes.length > 0 ? 'Other Destinations' : 'Destinations'}</span>
+                        <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                      </div>
+
+                      <div
+                        style={{ position: 'relative', width: '100%' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+                          <input
+                            type="text"
+                            placeholder="🔍 Search destination..."
+                            value={searchText || (isOtherSelected ? selectedRoute.destination : '')}
+                            onChange={(e) => {
+                              setSearchText(e.target.value);
+                              setShowSearchResults(true);
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowSearchResults(true);
+                            }}
+                            onFocus={() => setShowSearchResults(true)}
+                            style={{
+                              ...styles.select,
+                              borderBottomLeftRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              borderBottomRightRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              paddingRight: (searchText || isOtherSelected) ? '38px' : '15px',
+                              border: isOtherSelected && !showSearchResults ? '1.5px solid #e63946' : (showSearchResults ? '1px solid #ef4444' : '1px solid #2e2e2e'),
+                              background: isOtherSelected && !showSearchResults ? 'rgba(230, 57, 70, 0.12)' : '#1a1a1a',
+                              boxShadow: showSearchResults ? '0 0 10px rgba(230, 57, 70, 0.2)' : 'none'
+                            }}
+                          />
+                          {(searchText || isOtherSelected) && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSearchText('');
+                                handleSelectDestination('');
+                                setShowSearchResults(false);
+                              }}
+                              style={{
+                                position: 'absolute',
+                                right: '10px',
+                                background: 'none',
+                                border: 'none',
+                                color: '#9ca3af',
+                                fontSize: '16px',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1,
+                                zIndex: 10
+                              }}
+                              title="Clear selection"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Searchable dropdown list */}
+                        {showSearchResults && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: 0,
+                              width: '100%',
+                              maxHeight: '200px',
+                              overflowY: 'auto',
+                              background: '#1a1a1a',
+                              border: '1px solid #2a2a2a',
+                              borderTop: 'none',
+                              borderRadius: '0 0 10px 10px',
+                              zIndex: 1000,
+                              boxSizing: 'border-box',
+                              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.8)'
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {searchResults.length > 0 ? (
+                              searchResults.map(route => {
+                                const isSelected = selectedRoute?.destination === route.destination;
+                                return (
+                                  <div
+                                    key={route.destination}
+                                    onClick={() => {
+                                      handleSelectDestination(route.destination);
+                                      setSearchText(route.destination);
+                                      setShowSearchResults(false);
+                                    }}
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '12px 16px',
+                                      borderBottom: '1px solid #2a2a2a',
+                                      color: '#ffffff',
+                                      fontSize: '14px',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      boxSizing: 'border-box',
+                                      background: isSelected ? '#e63946' : 'transparent',
+                                      transition: 'background 0.15s ease'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = '#e63946';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = isSelected ? '#e63946' : 'transparent';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                  >
+                                    <span>{route.destination}</span>
+                                    <span style={{ fontSize: '12px', opacity: 0.85, fontWeight: '600' }}>
+                                      ₹{route.disc4 || route.fare4}
+                                    </span>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div style={{
+                                minHeight: '44px',
+                                padding: '12px 16px',
+                                color: '#888888',
+                                fontSize: '14px',
+                                textAlign: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}>
+                                No matching destinations
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Route Map Preview */}
@@ -1789,7 +2502,11 @@ function StudentDashboard() {
                 <div style={styles.inputGroup}>
                   <div style={styles.routeHeader}>
                     <label style={styles.label}>ROUTE PREVIEW</label>
-                    {distance && <span style={styles.distanceBadge}>~{distance} km</span>}
+                    {selectedRoute?.roadDistance > 0 && (
+  <span style={styles.distanceBadge}>
+    ~{selectedRoute.roadDistance} km
+  </span>
+)}
                   </div>
                   <div style={styles.mapWrapper}>
                     <MapContainer
@@ -1797,7 +2514,11 @@ function StudentDashboard() {
                       zoom={11}
                       style={{ height: '200px', width: '100%' }}
                     >
-                      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                      <TileLayer
+  url={STADIA_TILE_URL}
+  attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
+  maxZoom={20}
+/>
                       <Marker position={JUIT_COORDS}>
                         <Popup>📍 JUIT Campus (Pickup)</Popup>
                       </Marker>
@@ -1820,7 +2541,10 @@ function StudentDashboard() {
                       onClick={() => {
                         setSelectedVehicle('4+1');
                         checkDriversAvailable('4+1');
-                        if (selectedRoute.destination === 'Waknaghat') {
+                        if (passengerCount > 4) {
+                          setPassengerCount(4);
+                        }
+                        if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
                           const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                           const hour = checkTime.getHours();
                           setFare((hour >= 21 || hour < 7) ? 300 : 200);
@@ -1872,7 +2596,7 @@ function StudentDashboard() {
                         <p style={styles.vehicleSeats}>Sporty & fast campus ride</p>
                       </div>
                       <div style={styles.vehicleFare}>
-                        {selectedRoute.destination === 'Waknaghat' ? (
+                        {selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat') ? (
                           <span style={styles.discountedFare}>
                             ₹{(() => {
                               const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
@@ -1897,12 +2621,21 @@ function StudentDashboard() {
                       onClick={() => {
                         setSelectedVehicle('6+1');
                         checkDriversAvailable('6+1');
-                        if (selectedRoute.destination === 'Waknaghat') {
+                        if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
                           const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                           const hour = checkTime.getHours();
-                          setFare((hour >= 21 || hour < 7) ? 450 : 300);
+                          const isNight = hour >= 21 || hour < 7;
+                          if (passengerCount <= 4) {
+                            setFare(isNight ? 300 : 200);
+                          } else {
+                            setFare(isNight ? 450 : 300);
+                          }
                         } else {
-                          setFare(selectedRoute.disc6 || selectedRoute.fare6);
+                          if (passengerCount <= 4) {
+                            setFare(selectedRoute.disc4 || selectedRoute.fare4); // 4+1 rate
+                          } else {
+                            setFare(selectedRoute.disc6 || selectedRoute.fare6); // 6+1 rate
+                          }
                         }
                       }}
                       className="vehicle-card-hover"
@@ -1953,26 +2686,112 @@ function StudentDashboard() {
                         <p style={styles.vehicleSeats}>Tall & spacious for groups</p>
                       </div>
                       <div style={styles.vehicleFare}>
-                        {selectedRoute.destination === 'Waknaghat' ? (
+                        {selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat') ? (
                           <span style={styles.discountedFare}>
                             ₹{(() => {
                               const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                               const hour = checkTime.getHours();
-                              return (hour >= 21 || hour < 7) ? 450 : 300;
+                              const isNight = hour >= 21 || hour < 7;
+                              return passengerCount <= 4 ? (isNight ? 300 : 200) : (isNight ? 450 : 300);
                             })()}
                           </span>
                         ) : selectedRoute.disc6 ? (
                           <>
-                            <span style={styles.originalFare}>₹{selectedRoute.fare6}</span>
-                            <span style={styles.discountedFare}>₹{selectedRoute.disc6}</span>
+                            <span style={styles.originalFare}>₹{passengerCount <= 4 ? selectedRoute.fare4 : selectedRoute.fare6}</span>
+                            <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.disc6}</span>
                             <span style={styles.discountBadge}>10% OFF</span>
                           </>
                         ) : (
-                          <span style={styles.discountedFare}>₹{selectedRoute.fare6}</span>
+                          <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.fare6}</span>
+                        )}
+                        {selectedVehicle === '6+1' && passengerCount <= 4 && (
+                          <p style={{ color: '#10b981', fontSize: '11px', fontWeight: '700', marginTop: '4px', textAlign: 'right' }}>
+                            ✅ You get 6+1 car at 4+1 price!
+                          </p>
                         )}
                       </div>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* Passenger Count Selection for Private Rides Only */}
+              {rideType === 'private' && selectedVehicle && (
+                <div style={{
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  borderRadius: '14px',
+                  padding: '16px',
+                  marginTop: '16px',
+                  marginBottom: '16px'
+                }}>
+                  <label style={{
+                    display: 'block',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    marginBottom: '12px'
+                  }}>
+                    👥 How many people are travelling? (including yourself)
+                  </label>
+                  <div style={{
+                    display: 'flex',
+                    gap: '10px',
+                    flexWrap: 'wrap'
+                  }}>
+                    {(selectedVehicle === '6+1' ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]).map(num => {
+                      const isSelected = passengerCount === num;
+                      return (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => handlePassengerCountChange(num)}
+                          style={{
+                            flex: 1,
+                            minWidth: '44px',
+                            height: '44px',
+                            borderRadius: '10px',
+                            fontSize: '15px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            transition: 'all 0.2s ease',
+                            background: isSelected ? 'rgba(230, 57, 70, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                            color: isSelected ? '#ffffff' : '#a0a0a0',
+                            border: isSelected ? '2px solid #e63946' : '1px solid rgba(255, 255, 255, 0.1)',
+                            boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none'
+                          }}
+                        >
+                          {num}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedVehicle === '6+1' && passengerCount <= 4 && selectedRoute && (
+                    <p style={{
+                      color: '#10b981',
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      margin: '10px 0 4px 0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}>
+                      ✅ You get 6+1 car at 4+1 price!
+                    </p>
+                  )}
+                  <p style={{
+                    color: '#888888',
+                    fontSize: '12px',
+                    margin: '6px 0 0 0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '5px'
+                  }}>
+                    ℹ️ Fare is based on your vehicle & passenger count selection
+                  </p>
                 </div>
               )}
 

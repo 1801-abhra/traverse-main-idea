@@ -10,6 +10,7 @@ import Spinner from '../components/Spinner';
 import AboutModal from '../components/AboutModal';
 import Toast from '../components/Toast';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Polyline } from 'react-leaflet';
+import { API_URL, STADIA_TILE_URL } from '../config';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -32,20 +33,54 @@ const ROUTES = [
         fare6: getNightSurgeFare(300),
         disc4: null,
         disc6: null,
-        coords: [30.8826, 77.1490]
+        coords: [31.0090935, 77.0882176],
+    roadDistance: 3
     },
-    { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833] },
-    { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734] },
-    { destination: 'Kandaghat', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [30.9833, 77.1167] },
-    { destination: 'Solan', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [30.9045, 77.0967] },
-    { destination: 'Heritage Park Solan', fare4: 1500, fare6: 1800, disc4: 1350, disc6: 1620, coords: [30.9045, 77.0967] },
-    { destination: 'Chail', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [30.9667, 77.2000] },
-    { destination: 'Sadhupul', fare4: 1400, fare6: 1800, disc4: 1260, disc6: 1620, coords: [30.9500, 77.1667] },
-    { destination: 'Kufri', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.0833, 77.2667] },
-    { destination: 'Mashobra', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.1333, 77.2167] },
-    { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000] },
-    { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500] },
-    { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490] },
+    {
+        destination: 'Resort Eutopia',
+        fare4: 250,
+        fare6: 350,
+        disc4: null,
+        disc6: null,
+        coords: [31.0087262, 77.0965670],
+    roadDistance: 4
+    },
+    {
+        destination: 'Grub Hub',
+        fare4: 250,
+        fare6: 350,
+        disc4: null,
+        disc6: null,
+        coords: [31.0035513, 77.0877388],
+    roadDistance: 5
+    },
+    { destination: 'Shoghi', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [31.0167, 77.1833], roadDistance: 45 },
+    { destination: 'Shimla', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [31.1048, 77.1734], roadDistance: 24 },
+    { destination: 'Kandaghat', fare4: 600, fare6: 800, disc4: null, disc6: null, coords: [30.9833, 77.1167], roadDistance: 12 },
+    { destination: 'Solan', fare4: 1200, fare6: 1400, disc4: 1080, disc6: 1260, coords: [30.9045, 77.0967], roadDistance: 45 },
+    { destination: 'Heritage Park Solan', fare4: 1500, fare6: 1800, disc4: 1350, disc6: 1620, coords: [30.9045, 77.0967], roadDistance: 47 },
+    { destination: 'Chail', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [30.9667, 77.2000], roadDistance: 45 },
+    { destination: 'Sadhupul', fare4: 1400, fare6: 1800, disc4: 1260, disc6: 1620, coords: [30.9500, 77.1667], roadDistance: 35 },
+    { destination: 'Kufri', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.0833, 77.2667], roadDistance: 45 },
+    { destination: 'Mashobra', fare4: 2000, fare6: 2500, disc4: 1800, disc6: 2250, coords: [31.1333, 77.2167], roadDistance: 30 },
+    { destination: 'Tatapani', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.2833, 77.2000], roadDistance: 55 },
+    { destination: 'Narkanda', fare4: 3500, fare6: 4500, disc4: 3150, disc6: 4050, coords: [31.4167, 77.4500], roadDistance: 65 },
+    { destination: 'JUIT Campus, Waknaghat', fare4: getNightSurgeFare(200), fare6: getNightSurgeFare(300), disc4: null, disc6: null, coords: [30.8826, 77.1490], roadDistance: 0 },
+  { destination: 'Kalka', fare4: 2400, fare6: 3100, disc4: 2160, disc6: 2790, coords: [30.8384, 76.9479], roadDistance: 140 },
+  { destination: 'Kasauli', fare4: 1800, fare6: 2400, disc4: 1620, disc6: 2160, coords: [30.8993, 76.9618], roadDistance: 120 },
+  { destination: 'Chandigarh Railway Station', fare4: 3300, fare6: 4300, disc4: 2970, disc6: 3870, coords: [30.7333, 76.7794], roadDistance: 200 },
+  { destination: 'Chandigarh Sector 43', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7046, 76.7179], roadDistance: 220 },
+  { destination: 'Chandigarh Sector 17', fare4: 3600, fare6: 4700, disc4: 3240, disc6: 4230, coords: [30.7411, 76.7830], roadDistance: 220 },
+  { destination: 'Mohali Airport', fare4: 4050, fare6: 5300, disc4: 3645, disc6: 4770, coords: [30.6735, 76.7885], roadDistance: 250 },
+  { destination: 'Ambala Railway Station', fare4: 4700, fare6: 6100, disc4: 4230, disc6: 5490, coords: [30.3782, 76.7767], roadDistance: 280 },
+  { destination: 'Amritsar', fare4: 10500, fare6: 13700, disc4: 9450, disc6: 12330, coords: [31.6340, 74.8723], roadDistance: 660 },
+  { destination: 'Gurgaon', fare4: 11700, fare6: 15500, disc4: 10530, disc6: 13950, coords: [28.4595, 77.0266], roadDistance: 740 },
+  { destination: 'Delhi', fare4: 11500, fare6: 15100, disc4: 10350, disc6: 13590, coords: [28.6139, 77.2090], roadDistance: 720 },
+  { destination: 'Patiala', fare4: 5000, fare6: 6500, disc4: 4500, disc6: 5850, coords: [30.3398, 76.3869], roadDistance: 300 },
+  { destination: 'Manali', fare4: 8600, fare6: 11400, disc4: 7740, disc6: 10260, coords: [32.2396, 77.1887], roadDistance: 560 },
+  { destination: 'Mandi', fare4: 4900, fare6: 6500, disc4: 4410, disc6: 5850, coords: [31.7085, 76.9318], roadDistance: 320 },
+  { destination: 'Hamirpur', fare4: 4800, fare6: 6400, disc4: 4320, disc6: 5760, coords: [31.6862, 76.5215], roadDistance: 300 },
+  { destination: 'Haridwar', fare4: 9000, fare6: 11800, disc4: 8100, disc6: 10620, coords: [29.9457, 78.1642], roadDistance: 560 },
 ];
 
 const JUIT_COORDS = [30.8826, 77.1490];
@@ -102,7 +137,74 @@ function FacultyDashboard() {
     const [fullRouteCoords, setFullRouteCoords] = useState([]);
     const [driverDistance, setDriverDistance] = useState(null);
     const [selectedRoute, setSelectedRoute] = useState(null);
+  const [searchText, setSearchText] = useState('');
+  const [showSearchResults, setShowSearchResults] = useState(false);
+
+  useEffect(() => {
+    if (!selectedRoute) {
+      setSearchText('');
+    }
+  }, [selectedRoute]);
+
+  useEffect(() => {
+    const handleClickOutside = () => setShowSearchResults(false);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
+
+  const handleSelectDestination = (destName) => {
+        let route = ROUTES.find(r => r.destination === destName);
+        if (selectedPickup !== 'JUIT Campus, Waknaghat' && destName === 'JUIT Campus, Waknaghat') {
+            const reverseRoute = ROUTES.find(r => r.destination === selectedPickup);
+            if (reverseRoute) {
+                route = {
+                    ...route,
+                    destination: 'JUIT Campus, Waknaghat',
+                    fare4: reverseRoute.fare4,
+                    disc4: reverseRoute.disc4,
+                    fare6: reverseRoute.fare6,
+                    disc6: reverseRoute.disc6,
+                    coords: JUIT_COORDS,
+                    roadDistance: reverseRoute.roadDistance,
+                    isReverse: true,
+                    originalPickup: selectedPickup
+                };
+            }
+        }
+        setSelectedRoute(route || null);
+        setSelectedVehicle(null);
+        setPassengerCount(1);
+        setFare(null);
+        if (route) {
+            setDestCoords(route.coords);
+            setMapCenter(route.coords);
+            setDistance(route.roadDistance || calculateDistance(JUIT_COORDS, route.coords));
+        } else {
+            setDestCoords(null);
+            setDistance(null);
+        }
+    };
     const [selectedVehicle, setSelectedVehicle] = useState(null);
+    const rideType = 'private';
+    const [passengerCount, setPassengerCount] = useState(1);
+
+    const handlePassengerCountChange = (count) => {
+        setPassengerCount(count);
+        if (selectedVehicle === '6+1' && selectedRoute) {
+            if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
+                const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+                const hour = checkTime.getHours();
+                const isNight = hour >= 21 || hour < 7;
+                setFare(count <= 4 ? (isNight ? 300 : 200) : (isNight ? 450 : 300));
+            } else {
+                if (count <= 4) {
+                    setFare(selectedRoute.disc4 || selectedRoute.fare4);
+                } else {
+                    setFare(selectedRoute.disc6 || selectedRoute.fare6);
+                }
+            }
+        }
+    };
 
   const getSosWhatsAppUrl = () => {
     if (!activeRide) return '#';
@@ -179,7 +281,7 @@ function FacultyDashboard() {
     const navigate = useNavigate();
     const user = JSON.parse(localStorage.getItem('user'));
     const token = localStorage.getItem('token');
-    const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+    const API = API_URL;
 
     const showToast = React.useCallback((message, type = 'info') => {
         setToast({ message, type });
@@ -197,15 +299,34 @@ function FacultyDashboard() {
                 setRated(false);
                 setRating(0);
             } else {
+                // Ride completed or not found
+                // But check if we were in a completed state
+                if (activeRide && activeRide.status === 'completed') {
+                    setCompletedRide(activeRide); // Save for rating
+                } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+                    axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+                        .then(res => {
+                            if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
+                                setCompletedRide(res.data);
+                            }
+                        })
+                        .catch(() => {});
+                }
                 if (!completedRide) setActiveRide(null);
             }
         } catch (err) {
-            console.log('No active ride');
-            // Only clear if we are sure there is no active ride
-            // Do not clear if there was a network error
-            if (err.response && err.response.status === 404) {
-                if (!completedRide) setActiveRide(null);
+            if (activeRide && activeRide.status === 'completed') {
+                setCompletedRide(activeRide);
+            } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
+                axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
+                    .then(res => {
+                        if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
+                            setCompletedRide(res.data);
+                        }
+                    })
+                    .catch(() => {});
             }
+            if (!completedRide) setActiveRide(null);
         } finally {
             setPageLoading(false);
         }
@@ -267,11 +388,26 @@ function FacultyDashboard() {
     useEffect(() => {
         fetchActiveRide();
         const handleVisibilityChange = () => {
-            if (!document.hidden) fetchActiveRide();
+            if (!document.hidden) {
+                fetchActiveRide();
+                // If no active ride check if there's a completed ride pending rating
+                setTimeout(() => {
+                    if (!activeRide && !completedRide) {
+                        // Check last completed ride for rating
+                        axios.get(`${API}/api/rides/last-completed`, 
+                            { headers: { Authorization: `Bearer ${token}` } }
+                        ).then(res => {
+                            if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
+                                setCompletedRide(res.data);
+                            }
+                        }).catch(() => {});
+                    }
+                }, 1000);
+            }
         };
         document.addEventListener('visibilitychange', handleVisibilityChange);
         return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-    }, []);
+    }, [activeRide, completedRide]);
 
     useEffect(() => {
         if (activeRide && (activeRide.status === 'accepted' || activeRide.status === 'ontheway')) {
@@ -300,21 +436,53 @@ function FacultyDashboard() {
     // Auto-poll every 5 seconds
     useEffect(() => {
         const interval = setInterval(() => {
-            if (activeRide && activeRide.status !== 'completed' && activeRide.status !== 'cancelled') {
-                fetchActiveRide();
+            if (activeRide) {
+                if (activeRide.status === 'searching') {
+                    fetchActiveRide(); // Poll every 3 seconds while searching
+                } else if (activeRide.status === 'accepted' || 
+                           activeRide.status === 'ontheway') {
+                    fetchActiveRide(); // Poll every 3 seconds during ride
+                }
             }
-        }, 5000);
+        }, 3000); // 3 seconds
         return () => clearInterval(interval);
     }, [activeRide]);
 
     useEffect(() => {
-        if (socket) socket.disconnect();
+        const currentToken = localStorage.getItem('token');
+        if (!currentToken) return;
+        if (socket) {
+            socket.disconnect();
+            socket = null;
+        }
         socket = io(API, {
-            transports: ['polling', 'websocket'],
+            auth: (cb) => {
+                cb({ token: localStorage.getItem('token') });
+            },
+            transports: ['websocket', 'polling'],
             reconnection: true,
-            reconnectionAttempts: 5,
-            reconnectionDelay: 1000
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 5000,
+            timeout: 20000
         });
+
+        socket.on('connect', () => {
+            console.log('Socket connected/reconnected - rejoining room');
+            socket.emit('join', { userId: user?._id, role: 'student' });
+        });
+
+        socket.on('reconnect', () => {
+            console.log('Socket reconnected - rejoining room');
+            socket.emit('join', { userId: user?._id, role: 'student' });
+            // Also fetch latest state after reconnect
+            fetchActiveRide();
+        });
+
+        socket.on('disconnect', (reason) => {
+            console.log('Socket disconnected:', reason);
+        });
+
         socket.emit('join', { userId: user?._id, role: 'student' });
         requestNotificationPermission().then(fcmToken => {
             if (fcmToken) {
@@ -371,6 +539,25 @@ function FacultyDashboard() {
             // Student's own ride acceptance is handled by ride:accepted event
             console.log('Another ride accepted:', rideId);
         });
+        socket.on('ride:shared-cancelled', ({ message }) => {
+            fetchActiveRide();
+            showToast(message, 'warning');
+            setMessage(message);
+        });
+        socket.on('ride:passenger-joined', ({ message, ride }) => {
+            setActiveRide(ride);
+            setMessage(message);
+            showToast(message, 'match');
+        });
+        socket.on('ride:passenger-left', ({ message, ride }) => {
+            if (ride && ride.status !== 'cancelled') {
+                setActiveRide(ride);
+            } else {
+                setActiveRide(null);
+            }
+            setMessage(message);
+            showToast(message, 'warning');
+        });
         socket.on('ride:cancelled-by-party', ({ message }) => {
             setActiveRide(null);
             setMessage(message);
@@ -386,18 +573,36 @@ function FacultyDashboard() {
                 }
             }
         });
-        return () => socket.disconnect();
+        return () => {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+        };
     }, []);
 
     useEffect(() => {
-        if (selectedRoute?.destination === 'Waknaghat' && selectedVehicle) {
-            const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+        if ((selectedRoute?.destination === 'Waknaghat' || (selectedRoute?.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) && selectedVehicle) {
+            const checkTime = isScheduled && scheduledTime ? 
+                new Date(scheduledTime) : new Date();
             const hour = checkTime.getHours();
             const isNight = hour >= 21 || hour < 7;
-            if (selectedVehicle === '4+1') setFare(isNight ? 300 : 200);
-            else setFare(isNight ? 450 : 300);
+
+            if (selectedVehicle === '4+1') {
+                // 4+1 always uses 4+1 rate
+                setFare(isNight ? 300 : 200);
+            } else if (selectedVehicle === '6+1') {
+                if (passengerCount <= 4) {
+                    // 6+1 with 1-4 passengers gets 4+1 rate
+                    setFare(isNight ? 300 : 200);
+                } else {
+                    // 6+1 with 5-6 passengers gets 6+1 rate
+                    setFare(isNight ? 450 : 300);
+                }
+            }
         }
-    }, [scheduledTime, isScheduled, selectedRoute, selectedVehicle]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [scheduledTime, isScheduled, selectedRoute, selectedVehicle, passengerCount]);
 
     const bookRide = async (e) => {
         e.preventDefault();
@@ -420,11 +625,29 @@ function FacultyDashboard() {
         }
         setBooking(true);
         let finalFare = fare;
-        if (selectedRoute.destination === 'Waknaghat') {
-            const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
+        if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
+            const checkTime = isScheduled && scheduledTime ? 
+                new Date(scheduledTime) : new Date();
             const hour = checkTime.getHours();
             const isNight = hour >= 21 || hour < 7;
-            finalFare = selectedVehicle === '4+1' ? (isNight ? 300 : 200) : (isNight ? 450 : 300);
+            
+            if (selectedVehicle === '4+1') {
+                finalFare = isNight ? 300 : 200;
+            } else if (selectedVehicle === '6+1') {
+                finalFare = passengerCount <= 4 
+                    ? (isNight ? 300 : 200)
+                    : (isNight ? 450 : 300);
+            }
+        } else {
+            if (!finalFare || finalFare <= 0) {
+                if (selectedVehicle === '4+1') {
+                    finalFare = selectedRoute.disc4 || selectedRoute.fare4;
+                } else if (selectedVehicle === '6+1') {
+                    finalFare = passengerCount <= 4 
+                        ? (selectedRoute.disc4 || selectedRoute.fare4)
+                        : (selectedRoute.disc6 || selectedRoute.fare6);
+                }
+            }
         }
         if (!finalFare || finalFare <= 0) {
             setMessage('Please select destination and vehicle again');
@@ -437,7 +660,15 @@ function FacultyDashboard() {
             const dropoff = selectedRoute.destination;
             const res = await axios.post(
                 `${API}/api/rides/book`,
-                { pickup, dropoff, fare: finalFare, vehicleType: selectedVehicle, scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null },
+                {
+                    pickup,
+                    dropoff,
+                    fare: finalFare,
+                    vehicleType: selectedVehicle,
+                    passengerCount: rideType === 'private' ? passengerCount : 1,
+                    fareType: selectedVehicle === '6+1' && passengerCount <= 4 ? '4+1' : selectedVehicle,
+                    scheduledTime: isScheduled ? new Date(scheduledTime).toISOString() : null
+                },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setActiveRide(res.data);
@@ -460,10 +691,31 @@ function FacultyDashboard() {
             setFare(null);
             setSelectedVehicle(null);
             setSelectedRoute(null);
+            setPassengerCount(1);
+            setPassengerCount(1);
             setMessage('');
             showToast('Ride cancelled', 'warning');
         } catch (err) {
             setMessage(err.response?.data?.message || 'Cannot cancel');
+        }
+    };
+
+    const leaveSharedRide = async () => {
+        try {
+            await axios.put(
+                `${API}/api/rides/leave-shared/${activeRide._id}`,
+                {},
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setActiveRide(null);
+            setDriverLocation(null);
+            setFare(null);
+            setSelectedVehicle(null);
+            setSelectedRoute(null);
+            setMessage('');
+            showToast('You left the shared ride', 'warning');
+        } catch (err) {
+            setMessage(err.response?.data?.message || 'Failed to leave ride');
         }
     };
 
@@ -487,7 +739,25 @@ function FacultyDashboard() {
         }
     };
 
-      const dismissRating = () => {
+  const getDismissedRatingIds = () => {
+    try {
+      return JSON.parse(localStorage.getItem(`dismissedRatings_${user?._id}`) || '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  const dismissRating = () => {
+    const rideIdToDismiss = (completedRide || activeRide || receiptRide)?._id;
+    if (rideIdToDismiss) {
+      const ids = getDismissedRatingIds();
+      if (!ids.includes(rideIdToDismiss)) {
+        localStorage.setItem(
+          `dismissedRatings_${user?._id}`,
+          JSON.stringify([rideIdToDismiss, ...ids].slice(0, 20))
+        );
+      }
+    }
     setRated(false);
     setRating(0);
     setActiveRide(null);
@@ -556,6 +826,10 @@ function FacultyDashboard() {
         try {
             await axios.post(`${API}/api/auth/logout`, {}, { headers: { Authorization: `Bearer ${token}` } });
         } catch (err) { console.log('Logout error'); }
+        if (socket) {
+            socket.disconnect();
+            socket = null;
+        }
         localStorage.clear();
         navigate('/login');
     };
@@ -1058,7 +1332,11 @@ function FacultyDashboard() {
                                         zoom={13}
                                         style={{ height: '300px', width: '100%' }}
                                     >
-                                        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                                        <TileLayer
+  url={STADIA_TILE_URL}
+  attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
+  maxZoom={20}
+/>
 
                                         {/* Overall Journey Dashed Reference Line (Pickup -> Dropoff) */}
                                         {fullRouteCoords.length > 0 && (
@@ -1167,26 +1445,49 @@ function FacultyDashboard() {
                                         </p>
                                     </div>
                                 )}
-                                <button
-                                    onClick={cancelRide}
-                                    style={{
-                                        ...styles.cancelBtn,
-                                        ...(searchExpired ? {
-                                            background: 'linear-gradient(135deg, #e63946 0%, #b81d2c 100%)',
-                                            borderColor: '#e63946',
-                                            color: '#ffffff',
-                                            boxShadow: '0 4px 16px rgba(230, 57, 70, 0.45)',
-                                            fontWeight: '700'
-                                        } : {})
-                                    }}
-                                >
-                                    {searchExpired ? 'Cancel & Try Again' : 'Cancel Ride'}
-                                </button>
+                                {((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) ? (
+                                    <button
+                                        onClick={cancelRide}
+                                        style={{
+                                            ...styles.cancelBtn,
+                                            ...(searchExpired ? {
+                                                background: 'linear-gradient(135deg, #e63946 0%, #b81d2c 100%)',
+                                                borderColor: '#e63946',
+                                                color: '#ffffff',
+                                                boxShadow: '0 4px 16px rgba(230, 57, 70, 0.45)',
+                                                fontWeight: '700'
+                                            } : {})
+                                        }}
+                                    >
+                                        {searchExpired ? 'Cancel & Try Again' : 'Cancel Ride'}
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={leaveSharedRide}
+                                        style={{
+                                            ...styles.cancelBtn,
+                                            ...(searchExpired ? {
+                                                background: 'linear-gradient(135deg, #e63946 0%, #b81d2c 100%)',
+                                                borderColor: '#e63946',
+                                                color: '#ffffff',
+                                                boxShadow: '0 4px 16px rgba(230, 57, 70, 0.45)',
+                                                fontWeight: '700'
+                                            } : {})
+                                        }}
+                                    >
+                                        {searchExpired ? 'Leave & Try Again' : 'Leave Shared Ride'}
+                                    </button>
+                                )}
                             </>
                         )}
-                        {activeRide.status === 'accepted' && (
+                        {activeRide.status === 'accepted' && ((activeRide.student?._id || activeRide.student)?.toString() === user?._id?.toString()) && (
                             <button onClick={() => setShowCancelPopup(true)} style={styles.cancelBtn}>
                                 Cancel Ride
+                            </button>
+                        )}
+                        {(activeRide.status === 'accepted' || activeRide.status === 'ontheway') && ((activeRide.student?._id || activeRide.student)?.toString() !== user?._id?.toString()) && (
+                            <button onClick={leaveSharedRide} style={styles.cancelBtn}>
+                                Leave Shared Ride
                             </button>
                         )}
 
@@ -1480,6 +1781,7 @@ function FacultyDashboard() {
                                             setSelectedPickup(e.target.value);
                                             setSelectedRoute(null);
                                             setSelectedVehicle(null);
+                                            setPassengerCount(1);
                                             setFare(null);
                                             setDestCoords(null);
                                             setDistance(null);
@@ -1488,6 +1790,8 @@ function FacultyDashboard() {
                                     >
                                         <option value='JUIT Campus, Waknaghat'>📍 JUIT Campus, Waknaghat</option>
                                         <option value='Waknaghat'>Waknaghat</option>
+                                        <option value='Resort Eutopia'>Resort Eutopia</option>
+                                        <option value='Grub Hub'>Grub Hub</option>
                                         <option value='Shoghi'>Shoghi</option>
                                         <option value='Shimla'>Shimla</option>
                                         <option value='Kandaghat'>Kandaghat</option>
@@ -1499,55 +1803,299 @@ function FacultyDashboard() {
                                         <option value='Mashobra'>Mashobra</option>
                                         <option value='Tatapani'>Tatapani</option>
                                         <option value='Narkanda'>Narkanda</option>
+      <option value='Kalka'>Kalka</option>
+      <option value='Kasauli'>Kasauli</option>
+      <option value='Chandigarh Railway Station'>Chandigarh Railway Station</option>
+      <option value='Chandigarh Sector 43'>Chandigarh Sector 43</option>
+      <option value='Chandigarh Sector 17'>Chandigarh Sector 17</option>
+      <option value='Mohali Airport'>Mohali Airport</option>
+      <option value='Ambala Railway Station'>Ambala Railway Station</option>
+      <option value='Amritsar'>Amritsar</option>
+      <option value='Gurgaon'>Gurgaon</option>
+      <option value='Delhi'>Delhi</option>
+      <option value='Patiala'>Patiala</option>
+      <option value='Manali'>Manali</option>
+      <option value='Mandi'>Mandi</option>
+      <option value='Hamirpur'>Hamirpur</option>
+      <option value='Haridwar'>Haridwar</option>
                                     </select>
                                 </div>
                             </div>
 
-                            {/* Destination Selector */}
-                            <div style={styles.inputGroup}>
-                                <label style={styles.label}>DROP-OFF DESTINATION</label>
-                                <div style={styles.selectWrapper}>
-                                    <select
-                                        className="traverse-select"
-                                        style={styles.select}
-                                        value={selectedRoute ? selectedRoute.destination : ''}
-                                        onChange={e => {
-                                            const route = ROUTES.find(r => r.destination === e.target.value);
-                                            setSelectedRoute(route || null);
-                                            setSelectedVehicle(null);
-                                            setFare(null);
-                                            if (route) {
-                                                setDestCoords(route.coords);
-                                                setMapCenter(route.coords);
-                                                setDistance(calculateDistance(JUIT_COORDS, route.coords));
-                                            } else {
-                                                setDestCoords(null);
-                                                setDistance(null);
-                                            }
-                                        }}
-                                        required
-                                    >
-                                        <option value=''>Choose destination...</option>
-                                        {ROUTES.filter(r => {
-                                            if (selectedPickup === 'JUIT Campus, Waknaghat') {
-                                                return r.destination !== 'JUIT Campus, Waknaghat';
-                                            }
-                                            return r.destination === 'JUIT Campus, Waknaghat';
-                                        }).map(route => (
-                                            <option key={route.destination} value={route.destination}>
-                                                {route.destination}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
+                            {/* Destination Selector - Hybrid UI */}
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>DROP-OFF DESTINATION</label>
 
-                            {/* Route Map Preview */}
+                {(() => {
+                  const availableRoutes = ROUTES.filter(r => {
+                    if (selectedPickup === 'JUIT Campus, Waknaghat') {
+                      return r.destination !== 'JUIT Campus, Waknaghat';
+                    }
+                    return r.destination === 'JUIT Campus, Waknaghat';
+                  }).map(r => {
+                    if (selectedPickup !== 'JUIT Campus, Waknaghat' && r.destination === 'JUIT Campus, Waknaghat') {
+                      const reverseRoute = ROUTES.find(x => x.destination === selectedPickup);
+                      if (reverseRoute) {
+                        return {
+                          ...r,
+                          fare4: reverseRoute.fare4,
+                          disc4: reverseRoute.disc4,
+                          fare6: reverseRoute.fare6,
+                          disc6: reverseRoute.disc6,
+                          roadDistance: reverseRoute.roadDistance
+                        };
+                      }
+                    }
+                    return r;
+                  });
+
+                  const NEARBY_DESTINATIONS = ['Waknaghat', 'Resort Eutopia', 'Grub Hub'];
+                  const nearbyRoutes = availableRoutes.filter(r => NEARBY_DESTINATIONS.includes(r.destination));
+                  const isOtherSelected = selectedRoute && !NEARBY_DESTINATIONS.includes(selectedRoute.destination);
+
+                  // All matching search results using .filter()
+                  const searchResults = availableRoutes.filter(r => {
+                    const query = searchText.trim().toLowerCase();
+                    if (!query) {
+                      return !NEARBY_DESTINATIONS.includes(r.destination);
+                    }
+                    return r.destination.toLowerCase().includes(query);
+                  });
+
+                  return (
+                    <>
+                      {/* PART A - Nearby locations (quick tap cards) */}
+                      {nearbyRoutes.length > 0 && (
+                        <div style={{ marginBottom: '14px' }}>
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            margin: '4px 0 8px 0',
+                            fontSize: '11px',
+                            color: '#9ca3af',
+                            fontWeight: '700',
+                            letterSpacing: '1px',
+                            textTransform: 'uppercase'
+                          }}>
+                            <span style={{ color: '#ef4444' }}>●</span>
+                            <span>Nearby</span>
+                            <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                          </div>
+
+                          <div style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '8px'
+                          }}>
+                            {nearbyRoutes.map(item => {
+                              const isSelected = selectedRoute?.destination === item.destination;
+                              return (
+                                <button
+                                  key={item.destination}
+                                  type="button"
+                                  onClick={() => {
+                                    handleSelectDestination(item.destination);
+                                    setSearchText('');
+                                    setShowSearchResults(false);
+                                  }}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '8px 14px',
+                                    borderRadius: '20px',
+                                    fontSize: '13px',
+                                    fontWeight: isSelected ? '700' : '500',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s ease',
+                                    outline: 'none',
+                                    background: isSelected ? 'rgba(230, 57, 70, 0.25)' : '#1a1a1a',
+                                    border: isSelected ? '1.5px solid #e63946' : '1px solid #2e2e2e',
+                                    color: isSelected ? '#ffffff' : '#d1d5db',
+                                    boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none',
+                                    userSelect: 'none'
+                                  }}
+                                >
+                                  <span>📍</span>
+                                  <span>{item.destination}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* PART B - Searchable dropdown for other locations */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        margin: '2px 0 8px 0',
+                        fontSize: '11px',
+                        color: '#9ca3af',
+                        fontWeight: '700',
+                        letterSpacing: '1px',
+                        textTransform: 'uppercase'
+                      }}>
+                        <span style={{ color: '#9ca3af' }}>◆</span>
+                        <span>{nearbyRoutes.length > 0 ? 'Other Destinations' : 'Destinations'}</span>
+                        <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
+                      </div>
+
+                      <div
+                        style={{ position: 'relative', width: '100%' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+                          <input
+                            type="text"
+                            placeholder="🔍 Search destination..."
+                            value={searchText || (isOtherSelected ? selectedRoute.destination : '')}
+                            onChange={(e) => {
+                              setSearchText(e.target.value);
+                              setShowSearchResults(true);
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowSearchResults(true);
+                            }}
+                            onFocus={() => setShowSearchResults(true)}
+                            style={{
+                              ...styles.select,
+                              borderBottomLeftRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              borderBottomRightRadius: showSearchResults && searchResults.length > 0 ? 0 : '12px',
+                              paddingRight: (searchText || isOtherSelected) ? '38px' : '15px',
+                              border: isOtherSelected && !showSearchResults ? '1.5px solid #e63946' : (showSearchResults ? '1px solid #ef4444' : '1px solid #2e2e2e'),
+                              background: isOtherSelected && !showSearchResults ? 'rgba(230, 57, 70, 0.12)' : '#1a1a1a',
+                              boxShadow: showSearchResults ? '0 0 10px rgba(230, 57, 70, 0.2)' : 'none'
+                            }}
+                          />
+                          {(searchText || isOtherSelected) && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSearchText('');
+                                handleSelectDestination('');
+                                setShowSearchResults(false);
+                              }}
+                              style={{
+                                position: 'absolute',
+                                right: '10px',
+                                background: 'none',
+                                border: 'none',
+                                color: '#9ca3af',
+                                fontSize: '16px',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                padding: '4px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                lineHeight: 1,
+                                zIndex: 10
+                              }}
+                              title="Clear selection"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Searchable dropdown list */}
+                        {showSearchResults && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '100%',
+                              left: 0,
+                              width: '100%',
+                              maxHeight: '200px',
+                              overflowY: 'auto',
+                              background: '#1a1a1a',
+                              border: '1px solid #2a2a2a',
+                              borderTop: 'none',
+                              borderRadius: '0 0 10px 10px',
+                              zIndex: 1000,
+                              boxSizing: 'border-box',
+                              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.8)'
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {searchResults.length > 0 ? (
+                              searchResults.map(route => {
+                                const isSelected = selectedRoute?.destination === route.destination;
+                                return (
+                                  <div
+                                    key={route.destination}
+                                    onClick={() => {
+                                      handleSelectDestination(route.destination);
+                                      setSearchText(route.destination);
+                                      setShowSearchResults(false);
+                                    }}
+                                    style={{
+                                      minHeight: '44px',
+                                      padding: '12px 16px',
+                                      borderBottom: '1px solid #2a2a2a',
+                                      color: '#ffffff',
+                                      fontSize: '14px',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      boxSizing: 'border-box',
+                                      background: isSelected ? '#e63946' : 'transparent',
+                                      transition: 'background 0.15s ease'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = '#e63946';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = isSelected ? '#e63946' : 'transparent';
+                                      e.currentTarget.style.color = '#ffffff';
+                                    }}
+                                  >
+                                    <span>{route.destination}</span>
+                                    <span style={{ fontSize: '12px', opacity: 0.85, fontWeight: '600' }}>
+                                      ₹{route.disc4 || route.fare4}
+                                    </span>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div style={{
+                                minHeight: '44px',
+                                padding: '12px 16px',
+                                color: '#888888',
+                                fontSize: '14px',
+                                textAlign: 'center',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}>
+                                No matching destinations
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              {/* Route Map Preview */}
                             {destCoords && (
                                 <div style={styles.inputGroup}>
                                     <div style={styles.routeHeader}>
                                         <label style={styles.label}>ROUTE PREVIEW</label>
-                                        {distance && <span style={styles.distanceBadge}>~{distance} km</span>}
+                                        {selectedRoute?.roadDistance > 0 && (
+  <span style={styles.distanceBadge}>
+    ~{selectedRoute.roadDistance} km
+  </span>
+)}
                                     </div>
                                     <div style={styles.mapWrapper}>
                                         <MapContainer
@@ -1555,7 +2103,11 @@ function FacultyDashboard() {
                                             zoom={11}
                                             style={{ height: '200px', width: '100%' }}
                                         >
-                                            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                                            <TileLayer
+  url={STADIA_TILE_URL}
+  attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>'
+  maxZoom={20}
+/>
                                             <Marker position={JUIT_COORDS}>
                                                 <Popup>📍 JUIT Campus (Pickup)</Popup>
                                             </Marker>
@@ -1578,7 +2130,10 @@ function FacultyDashboard() {
                                             onClick={() => {
                                                 setSelectedVehicle('4+1');
                                                 checkDriversAvailable('4+1');
-                                                if (selectedRoute.destination === 'Waknaghat') {
+                                                if (passengerCount > 4) {
+                                                    setPassengerCount(4);
+                                                }
+                                                if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
                                                     const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                                                     const hour = checkTime.getHours();
                                                     setFare((hour >= 21 || hour < 7) ? 300 : 200);
@@ -1630,7 +2185,7 @@ function FacultyDashboard() {
                                                 <p style={styles.vehicleSeats}>Sporty & fast campus ride</p>
                                             </div>
                                             <div style={styles.vehicleFare}>
-                                                {selectedRoute.destination === 'Waknaghat' ? (
+                                                {selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat') ? (
                                                     <span style={styles.discountedFare}>
                                                         ₹{(() => {
                                                             const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
@@ -1655,12 +2210,21 @@ function FacultyDashboard() {
                                             onClick={() => {
                                                 setSelectedVehicle('6+1');
                                                 checkDriversAvailable('6+1');
-                                                if (selectedRoute.destination === 'Waknaghat') {
+                                                if (selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat')) {
                                                     const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                                                     const hour = checkTime.getHours();
-                                                    setFare((hour >= 21 || hour < 7) ? 450 : 300);
+                                                    const isNight = hour >= 21 || hour < 7;
+                                                    if (passengerCount <= 4) {
+                                                        setFare(isNight ? 300 : 200);
+                                                    } else {
+                                                        setFare(isNight ? 450 : 300);
+                                                    }
                                                 } else {
-                                                    setFare(selectedRoute.disc6 || selectedRoute.fare6);
+                                                    if (passengerCount <= 4) {
+                                                        setFare(selectedRoute.disc4 || selectedRoute.fare4); // 4+1 rate
+                                                    } else {
+                                                        setFare(selectedRoute.disc6 || selectedRoute.fare6); // 6+1 rate
+                                                    }
                                                 }
                                             }}
                                             className="vehicle-card-hover"
@@ -1711,26 +2275,112 @@ function FacultyDashboard() {
                                                 <p style={styles.vehicleSeats}>Tall & spacious for groups</p>
                                             </div>
                                             <div style={styles.vehicleFare}>
-                                                {selectedRoute.destination === 'Waknaghat' ? (
+                                                {selectedRoute.destination === 'Waknaghat' || (selectedRoute.destination === 'JUIT Campus, Waknaghat' && selectedPickup === 'Waknaghat') ? (
                                                     <span style={styles.discountedFare}>
                                                         ₹{(() => {
                                                             const checkTime = isScheduled && scheduledTime ? new Date(scheduledTime) : new Date();
                                                             const hour = checkTime.getHours();
-                                                            return (hour >= 21 || hour < 7) ? 450 : 300;
+                                                            const isNight = hour >= 21 || hour < 7;
+                                                            return passengerCount <= 4 ? (isNight ? 300 : 200) : (isNight ? 450 : 300);
                                                         })()}
                                                     </span>
                                                 ) : selectedRoute.disc6 ? (
                                                     <>
-                                                        <span style={styles.originalFare}>₹{selectedRoute.fare6}</span>
-                                                        <span style={styles.discountedFare}>₹{selectedRoute.disc6}</span>
+                                                        <span style={styles.originalFare}>₹{passengerCount <= 4 ? selectedRoute.fare4 : selectedRoute.fare6}</span>
+                                                        <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.disc6}</span>
                                                         <span style={styles.discountBadge}>10% OFF</span>
                                                     </>
                                                 ) : (
-                                                    <span style={styles.discountedFare}>₹{selectedRoute.fare6}</span>
+                                                    <span style={styles.discountedFare}>₹{passengerCount <= 4 ? (selectedRoute.disc4 || selectedRoute.fare4) : selectedRoute.fare6}</span>
+                                                )}
+                                                {selectedVehicle === '6+1' && passengerCount <= 4 && (
+                                                    <p style={{ color: '#10b981', fontSize: '11px', fontWeight: '700', marginTop: '4px', textAlign: 'right' }}>
+                                                        ✅ You get 6+1 car at 4+1 price!
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                            )}
+
+                            {/* Passenger Count Selection for Private Rides Only */}
+                            {rideType === 'private' && selectedVehicle && (
+                                <div style={{
+                                    background: 'rgba(255, 255, 255, 0.03)',
+                                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                                    borderRadius: '14px',
+                                    padding: '16px',
+                                    marginTop: '16px',
+                                    marginBottom: '16px'
+                                }}>
+                                    <label style={{
+                                        display: 'block',
+                                        color: '#ffffff',
+                                        fontSize: '13px',
+                                        fontWeight: '600',
+                                        marginBottom: '12px'
+                                    }}>
+                                        👥 How many people are travelling? (including yourself)
+                                    </label>
+                                    <div style={{
+                                        display: 'flex',
+                                        gap: '10px',
+                                        flexWrap: 'wrap'
+                                    }}>
+                                        {(selectedVehicle === '6+1' ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]).map(num => {
+                                            const isSelected = passengerCount === num;
+                                            return (
+                                                <button
+                                                    key={num}
+                                                    type="button"
+                                                    onClick={() => handlePassengerCountChange(num)}
+                                                    style={{
+                                                        flex: 1,
+                                                        minWidth: '44px',
+                                                        height: '44px',
+                                                        borderRadius: '10px',
+                                                        fontSize: '15px',
+                                                        fontWeight: '700',
+                                                        cursor: 'pointer',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        transition: 'all 0.2s ease',
+                                                        background: isSelected ? 'rgba(230, 57, 70, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                                                        color: isSelected ? '#ffffff' : '#a0a0a0',
+                                                        border: isSelected ? '2px solid #e63946' : '1px solid rgba(255, 255, 255, 0.1)',
+                                                        boxShadow: isSelected ? '0 0 12px rgba(230, 57, 70, 0.35)' : 'none'
+                                                    }}
+                                                >
+                                                    {num}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {selectedVehicle === '6+1' && passengerCount <= 4 && selectedRoute && (
+                                        <p style={{
+                                            color: '#10b981',
+                                            fontSize: '13px',
+                                            fontWeight: '700',
+                                            margin: '10px 0 4px 0',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px'
+                                        }}>
+                                            ✅ You get 6+1 car at 4+1 price!
+                                        </p>
+                                    )}
+                                    <p style={{
+                                        color: '#888888',
+                                        fontSize: '12px',
+                                        margin: '6px 0 0 0',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '5px'
+                                    }}>
+                                        ℹ️ Fare is based on your vehicle & passenger count selection
+                                    </p>
                                 </div>
                             )}
 

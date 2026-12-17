@@ -27,6 +27,7 @@ function Signup() {
     const handleSignup = (e) => {
         e.preventDefault()
         setLoading(true)
+        localStorage.setItem('user', JSON.stringify({ email: 'user@example.com' }))
         setTimeout(() => navigate('/'), 1000)
     }
 

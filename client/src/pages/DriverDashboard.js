@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import HimachalBackground from '../components/HimachalBackground';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -6,9 +6,10 @@ import io from 'socket.io-client';
 import { requestNotificationPermission } from '../firebase';
 import Spinner from '../components/Spinner';
 import AboutModal from '../components/AboutModal';
+import { API_URL } from '../config';
 
 let socket;
-const API = 'https://traverse-unicab-backend-2df13b58c562.herokuapp.com';
+const API = API_URL;
 
 const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
   if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return Infinity;
@@ -26,43 +27,48 @@ const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
 };
 
 function DriverDashboard() {
-  const rideSound = React.useRef(new Audio('/notification.wav'));
-  const pendingSoundRef = React.useRef(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const soundEnabledRef = React.useRef(true);
+  const audioContextRef = useRef(null);
+  const audioUnlockedRef = useRef(false);
 
-  React.useEffect(() => {
-    soundEnabledRef.current = soundEnabled;
-  }, [soundEnabled]);
-
-  const toggleSound = () => {
-    // Play and immediately pause to unlock browser autoplay restriction
+  const unlockAudio = () => {
+    if (audioUnlockedRef.current) return;
     try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume().then(() => {
+        audioContextRef.current = ctx;
+        audioUnlockedRef.current = true;
+        console.log('Audio unlocked');
+      });
+      // Also unlock HTML5 audio
       const audio = new Audio('/notification.wav');
-      audio.volume = 0.01;
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise.then(() => {
-          audio.pause();
-          audio.currentTime = 0;
-        }).catch(e => console.log('Audio unlock failed:', e));
-      }
-    } catch (e) {
-      console.log('Audio unlock error:', e);
-    }
-    setSoundEnabled(prev => !prev);
+      audio.volume = 0;
+      audio.play().then(() => {
+        audio.pause();
+        audio.currentTime = 0;
+      }).catch(() => {});
+    } catch(e) {}
   };
 
-  const playRideSound = () => {
-    if (!soundEnabledRef.current) return;
-    // Try file first
+  useEffect(() => {
+    document.addEventListener('touchstart', unlockAudio, { once: true });
+    document.addEventListener('click', unlockAudio, { once: true });
+    return () => {
+      document.removeEventListener('touchstart', unlockAudio);
+      document.removeEventListener('click', unlockAudio);
+    };
+  }, []);
+
+  const playNotificationSound = () => {
+    // Try HTML5 Audio first
     try {
       const audio = new Audio('/notification.wav');
       audio.volume = 1.0;
+      audio.currentTime = 0;
       audio.play().catch(() => {
-        // Fallback to Web Audio API beep
+        // Fallback to Web Audio API
         try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const ctx = audioContextRef.current || 
+            new (window.AudioContext || window.webkitAudioContext)();
           const oscillator = ctx.createOscillator();
           const gain = ctx.createGain();
           oscillator.connect(gain);
@@ -73,19 +79,14 @@ function DriverDashboard() {
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1);
           oscillator.start(ctx.currentTime);
           oscillator.stop(ctx.currentTime + 1);
-        } catch(e) { console.log('Audio fallback failed:', e); }
+        } catch(e) { console.log('Beep failed:', e); }
       });
-    } catch(e) { console.log('Audio error:', e); }
+    } catch(e) { console.log('Sound error:', e); }
     
-    // Vibration on mobile
-    if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 300]);
-  };
-
-  const tryPlaySound = () => {
-    if (pendingSoundRef.current) {
-      playRideSound();
-      pendingSoundRef.current = false;
-    }
+    // Vibration always works on mobile
+    try {
+      if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 300]);
+    } catch(e) {}
   };
 
   const [activeTab, setActiveTab] = useState('instant');
@@ -94,6 +95,8 @@ function DriverDashboard() {
   const [scheduledLoading, setScheduledLoading] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showCancelPopup, setShowCancelPopup] = useState(false);
+  const [showStartConfirm, setShowStartConfirm] = useState(false);
+  const [showCompleteConfirm, setShowCompleteConfirm] = useState(false);
   const isAvailableRef = React.useRef(true);
   const [isAvailable, setIsAvailable] = useState(true);
   const [myRating, setMyRating] = useState({ average: 0, total: 0 });
@@ -236,46 +239,76 @@ function DriverDashboard() {
       }
     };
     fetchAvailability();
+    const currentToken = localStorage.getItem('token');
+    if (!currentToken) return;
+    if (socket) {
+      socket.disconnect();
+      socket = null;
+    }
     socket = io(API, {
-      transports: ['polling', 'websocket'],
+      auth: (cb) => {
+        cb({ token: localStorage.getItem('token') });
+      },
+      transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000
     });
+
+    socket.on('connect', () => {
+      console.log('Socket connected/reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'driver', vehicleType: userVehicleTypeRef.current || user.vehicleType });
+    });
+
+    socket.on('reconnect', () => {
+      console.log('Socket reconnected - rejoining room');
+      socket.emit('join', { userId: user._id, role: 'driver', vehicleType: userVehicleTypeRef.current || user.vehicleType });
+      fetchAvailableRides();
+      fetchDriverActiveRide();
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('Socket disconnected:', reason);
+    });
+
     socket.emit('join', { userId: user._id, role: 'driver', vehicleType: userVehicleTypeRef.current || user.vehicleType });
     // Request notification permission
     requestNotificationPermission().then(fcmToken => {
       console.log('Driver FCM token:', fcmToken ? 'received' : 'null');
       if (fcmToken) {
         axios.post(
-          `https://traverse-unicab-backend-2df13b58c562.herokuapp.com/api/auth/save-token`,
+          `${API}/api/auth/save-token`,
           { fcmToken },
           { headers: { Authorization: `Bearer ${token}` } }
         );
       }
     });
     socket.on('new:ride', (ride) => {
-      if (isAvailableRef.current) {
-        const myType = (userVehicleTypeRef.current || user?.vehicleType || '').toString().replace(/ /g, '+').trim();
-        const incomingType = (ride?.vehicleType || '4+1').toString().replace(/ /g, '+').trim();
-        if (myType && incomingType && myType !== incomingType) {
-          return;
-        }
-        if (ride.isScheduled) {
-          setScheduledRides(prev => {
-            const exists = prev.some(r => r._id === ride._id);
-            if (exists) return prev;
-            const updated = [ride, ...prev];
-            return updated.sort((a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime));
-          });
-        } else {
-          setRides(prev => {
-            const exists = prev.some(r => r._id === ride._id);
-            if (exists) return prev;
-            return [ride, ...prev];
-          });
-        }
-        playRideSound();
+      const myType = (userVehicleTypeRef.current || user?.vehicleType || '').toString().replace(/ /g, '+').trim();
+      const incomingType = (ride?.vehicleType || '4+1').toString().replace(/ /g, '+').trim();
+      const isDriver4Plus1 = myType === '4+1' || myType.includes('4+1') || myType.toLowerCase().includes('sedan');
+      const isRide6Plus1 = incomingType === '6+1' || incomingType.includes('6+1') || incomingType.toLowerCase().includes('suv');
+      // 4+1 drivers see only 4+1; 6+1 drivers see ALL rides (4+1 and 6+1)
+      if (isDriver4Plus1 && isRide6Plus1) {
+        return;
+      }
+      if (ride?.isScheduled) {
+        playNotificationSound();
+        setScheduledRides(prev => {
+          const exists = prev.some(r => r._id === ride._id);
+          if (exists) return prev;
+          const updated = [ride, ...prev];
+          return updated.sort((a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime));
+        });
+      } else if (isAvailableRef.current) {
+        playNotificationSound();
+        setRides(prev => {
+          const exists = prev.some(r => r._id === ride._id);
+          if (exists) return prev;
+          return [ride, ...prev];
+        });
       }
     });
     socket.on('ride:passenger-joined', ({ message, ride }) => {
@@ -283,9 +316,10 @@ function DriverDashboard() {
         setMyScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setMessage(message || 'A new passenger joined the scheduled ride!');
-        rideSound.current.play().catch(() => { pendingSoundRef.current = true; });
+        playNotificationSound();
       } else {
-        setActiveRide(ride);
+        setRides(prev => prev.map(r => r._id === ride?._id ? ride : r));
+        setActiveRide(prev => prev && prev._id === ride?._id ? ride : prev);
         setMessage(message);
       }
     });
@@ -296,7 +330,8 @@ function DriverDashboard() {
         setScheduledRides(prev => prev.map(r => r._id === ride._id ? ride : r));
         setMessage(message || 'A passenger left the scheduled ride.');
       } else {
-        setActiveRide(ride);
+        setRides(prev => prev.map(r => r._id === ride?._id ? ride : r));
+        setActiveRide(prev => prev && prev._id === ride?._id ? ride : prev);
         setMessage(message);
       }
     });
@@ -334,13 +369,24 @@ function DriverDashboard() {
       setScheduledRides(prev => prev.filter(r => r._id.toString() !== rideId.toString()));
       setMyScheduledRides(prev => prev.filter(r => r._id.toString() !== rideId.toString()));
     });
+    socket.on('driver:rated', ({ rating, totalRatings }) => {
+      setMyRating({ average: rating, total: totalRatings });
+    });
+    socket.on('ride:updated', (updatedRide) => {
+      if (updatedRide?.status === 'completed') {
+        fetchMyRating();
+      }
+    });
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (geoWatchIdRef.current !== null && navigator.geolocation) {
         navigator.geolocation.clearWatch(geoWatchIdRef.current);
         geoWatchIdRef.current = null;
       }
-      if (socket) socket.disconnect();
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+      }
     };
   }, []);
 
@@ -401,16 +447,28 @@ function DriverDashboard() {
   };
 
   const cancelScheduledRide = async (rideId) => {
+    if (!rideId) {
+      console.log('Cancel scheduled error: rideId is missing');
+      showToast('Ride ID is missing', 'warning');
+      return;
+    }
     try {
-      await axios.put(
+      // eslint-disable-next-line no-unused-vars
+      const res = await axios.put(
         `${API}/api/rides/cancel-accepted/${rideId}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
+      // Remove from myScheduledRides list
       setMyScheduledRides(prev => prev.filter(r => r._id !== rideId));
+      // Also notify via socket that ride is cancelled
+      if (socket) {
+        socket.emit('ride:cancelled', { rideId });
+      }
       showToast('Scheduled ride cancelled successfully', 'warning');
     } catch (err) {
-      console.log('Cancel error:', err);
+      console.log('Cancel scheduled error:', err);
+      showToast(err.response?.data?.message || 'Failed to cancel ride', 'warning');
     }
   };
 
@@ -528,6 +586,14 @@ const preAcceptRide = async (rideId) => {
     } catch (err) { setMessage(err.response?.data?.message || 'Failed to update status'); }
   };
 
+  const startRide = () => {
+    updateStatus('ontheway');
+  };
+
+  const completeRide = () => {
+    updateStatus('completed');
+  };
+
   const cancelAcceptedRide = async () => {
     try {
       const res = await axios.put(
@@ -557,6 +623,10 @@ const preAcceptRide = async (rideId) => {
     } catch (err) {
       console.log('Logout error:', err);
     }
+    if (socket) {
+      socket.disconnect();
+      socket = null;
+    }
     localStorage.clear();
     navigate('/login');
   };
@@ -576,7 +646,7 @@ const preAcceptRide = async (rideId) => {
 
   if (pageLoading) {
     return (
-      <div style={styles.container} onClick={tryPlaySound} onTouchStart={tryPlaySound}>
+      <div style={styles.container} >
         <div style={styles.navbar}>
           <div style={styles.navBrand}>
             <span style={styles.navLogo}>🚖</span>
@@ -589,7 +659,7 @@ const preAcceptRide = async (rideId) => {
   }
 
   return (
-    <div style={styles.container} onClick={tryPlaySound} onTouchStart={tryPlaySound}>
+    <div style={styles.container} >
 <HimachalBackground />
       <style>{`
         @keyframes bgGradientMove {
@@ -655,23 +725,14 @@ const preAcceptRide = async (rideId) => {
           transform: scale(0.97);
         }
         @media (max-width: 480px) {
-          .nav-text-desktop { display: none !important; }
-          .nav-text-mobile { display: inline !important; }
-          .nav-user-desktop { display: none !important; }
-          .nav-btn-mobile { padding: 6px 8px !important; font-size: 11px !important; }
-          .nav-toggle-mobile { padding: 5px 8px !important; font-size: 11px !important; min-width: auto !important; }
-          .nav-btn-red-mobile { padding: 6px 9px !important; font-size: 11px !important; }
+          .nav-btn-compact { padding: 5px 6px !important; font-size: 11px !important; gap: 3px !important; }
+          .nav-btn-red-compact { padding: 5px 7px !important; font-size: 11px !important; gap: 3px !important; }
           .rating-card-mobile { flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
           .rating-stats-mobile { display: flex !important; justify-content: space-between !important; align-items: center !important; }
         }
-        @media (min-width: 481px) {
-          .nav-text-desktop { display: inline !important; }
-          .nav-text-mobile { display: none !important; }
-          .nav-user-desktop { display: flex !important; }
-        }
       `}</style>
 
-      {/* Sleek Dark Navbar - guaranteed single line on 375px mobile */}
+      {/* Sleek Dark Navbar */}
       <nav style={styles.navbar}>
         <div style={styles.navBrand}>
           <div style={styles.navLogoBox}>
@@ -681,71 +742,33 @@ const preAcceptRide = async (rideId) => {
         </div>
 
         <div style={styles.navRight}>
-          <span className="nav-user-desktop" style={styles.navUser}>
-            <span style={{ opacity: 0.8 }}>🚗</span>
-            <span style={{ fontWeight: '600', color: '#eee', maxWidth: '100px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
-          </span>
-
-          {/* Audio Unlock & Notification Toggle */}
-          <button
-            onClick={toggleSound}
-            className="nav-btn-hover nav-btn-mobile"
-            style={{
-              ...styles.navBtn,
-              background: soundEnabled ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.04)',
-              borderColor: soundEnabled ? 'rgba(16, 185, 129, 0.4)' : 'rgba(255, 255, 255, 0.1)',
-              color: soundEnabled ? '#10b981' : '#888888'
-            }}
-            title={soundEnabled ? 'Sound alert enabled (Click to test/toggle)' : 'Sound alert muted (Click to enable)'}
-          >
-            <span>{soundEnabled ? '🔔' : '🔕'}</span>
-            <span className="nav-text-desktop">{soundEnabled ? ' Sound' : ' Muted'}</span>
+          <button onClick={() => navigate('/history')} className="nav-btn-hover nav-btn-compact" style={styles.navBtn} title="Ride History">
+            <span>📋</span>
+            <span>History</span>
           </button>
-
-          <button
-            onClick={toggleAvailability}
-            className={`nav-toggle-mobile ${isAvailable ? 'toggle-btn-online' : 'toggle-btn-offline'}`}
-            style={{
-              ...styles.toggleBtn,
-              background: isAvailable
-                ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                : 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)',
-              boxShadow: isAvailable ? '0 0 14px rgba(16, 185, 129, 0.4)' : '0 0 14px rgba(239, 68, 68, 0.35)',
-              border: isAvailable ? '1px solid rgba(52, 211, 153, 0.5)' : '1px solid rgba(248, 113, 113, 0.4)'
-            }}
-            title={isAvailable ? 'Click to go Offline' : 'Click to go Online'}
-          >
-            <span
-              style={{
-                ...styles.statusPulseDot,
-                background: isAvailable ? '#a7f3d0' : '#fecaca',
-                animation: isAvailable ? 'pulseOnline 1.6s infinite' : 'pulseOffline 2.2s infinite'
-              }}
-            />
-            <span className="nav-text-desktop" style={{ fontWeight: '700', letterSpacing: '0.3px' }}>
-              {isAvailable ? 'Online' : 'Offline'}
-            </span>
-            <span className="nav-text-mobile" style={{ fontWeight: '700' }}>
-              {isAvailable ? 'ON' : 'OFF'}
-            </span>
+          <button onClick={() => navigate('/driver-earnings')} className="nav-btn-hover nav-btn-compact" style={styles.navBtn} title="Driver Earnings">
+            <span>💰</span>
+            <span>Earnings</span>
           </button>
-
-          <button onClick={() => navigate('/driver-earnings')} className="nav-btn-hover nav-btn-mobile" style={styles.navBtn} title="Driver Earnings">
-            <span>💰</span><span className="nav-text-desktop"> Earnings</span>
+          <button onClick={() => setShowAbout(true)} className="nav-btn-hover nav-btn-compact" style={styles.navBtn} title="About Traverse">
+            <span>ℹ️</span>
+            <span>About</span>
           </button>
-          <button onClick={() => navigate('/history')} className="nav-btn-hover nav-btn-mobile" style={styles.navBtn} title="Ride History">
-            <span>📋</span><span className="nav-text-desktop"> History</span>
-          </button>
-          <button onClick={() => setShowAbout(true)} className="nav-btn-hover nav-btn-mobile" style={styles.navBtn} title="About Traverse">
-            <span>ℹ️</span><span className="nav-text-desktop"> About</span>
-          </button>
-          <button onClick={logout} className="nav-btn-red-mobile" style={styles.navBtnRed} title="Logout">
-            <span>🚪</span><span className="nav-text-desktop"> Logout</span><span className="nav-text-mobile"> Exit</span>
+          <button onClick={logout} className="nav-btn-red-compact" style={styles.navBtnRed} title="Exit">
+            <span>🚪</span>
+            <span>Exit</span>
           </button>
         </div>
       </nav>
 
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
+
+      {/* Driver Welcome Line Below Navbar */}
+      <div style={styles.welcomeBar}>
+        <span style={styles.welcomeText}>
+          Welcome, {user?.name || 'Driver'} 👋
+        </span>
+      </div>
 
       <main style={styles.content}>
         {/* Driver Rating & Earnings Card (Uber Driver / Captain Style) */}
@@ -941,6 +964,9 @@ const preAcceptRide = async (rideId) => {
                       </span>
                     )}
                   </p>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#10b981', fontWeight: '600', margin: '2px 0 4px 0' }}>
+                    👥 {activeRide.passengerCount || 1} passenger{(activeRide.passengerCount || 1) > 1 ? 's' : ''}
+                  </span>
                   <p style={styles.studentId}>Verified Campus Passenger</p>
                 </div>
                 {activeRide.student?.phone && (
@@ -989,7 +1015,7 @@ const preAcceptRide = async (rideId) => {
             <div style={styles.activeBtnRow}>
               {activeRide.status === 'accepted' && (
                 <button
-                  onClick={() => updateStatus('ontheway')}
+                  onClick={() => setShowStartConfirm(true)}
                   className="traverse-btn-accept"
                   style={styles.startTripBtn}
                 >
@@ -1000,7 +1026,7 @@ const preAcceptRide = async (rideId) => {
 
               {activeRide.status === 'ontheway' && (
                 <button
-                  onClick={() => updateStatus('completed')}
+                  onClick={() => setShowCompleteConfirm(true)}
                   className="traverse-btn-accept"
                   style={styles.completeTripBtn}
                 >
@@ -1019,6 +1045,64 @@ const preAcceptRide = async (rideId) => {
                 </button>
               )}
             </div>
+
+            {/* Start Ride Confirmation Modal */}
+            {showStartConfirm && (
+              <div style={styles.popup}>
+                <div className="driver-card-hover" style={styles.popupCard}>
+                  <div style={{ textAlign: 'center', marginBottom: '14px' }}>
+                    <div style={{ fontSize: '36px', marginBottom: '8px' }}>🚗</div>
+                    <h3 style={{ color: 'white', margin: '0 0 6px 0', fontSize: '18px', fontWeight: '700' }}>Start Ride?</h3>
+                    <p style={{ color: '#a0a0a0', fontSize: '13px', margin: 0, lineHeight: '1.4' }}>
+                      Have the passengers boarded the vehicle and are ready to go?
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button
+                      onClick={() => setShowStartConfirm(false)}
+                      style={styles.popupBackBtn}
+                    >
+                      ← Go Back
+                    </button>
+                    <button
+                      onClick={() => { setShowStartConfirm(false); startRide(); }}
+                      style={styles.confirmActionBtn}
+                    >
+                      ✅ Yes, Start Ride
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Complete Ride Confirmation Modal */}
+            {showCompleteConfirm && (
+              <div style={styles.popup}>
+                <div className="driver-card-hover" style={styles.popupCard}>
+                  <div style={{ textAlign: 'center', marginBottom: '14px' }}>
+                    <div style={{ fontSize: '36px', marginBottom: '8px' }}>✅</div>
+                    <h3 style={{ color: 'white', margin: '0 0 6px 0', fontSize: '18px', fontWeight: '700' }}>Complete Ride?</h3>
+                    <p style={{ color: '#a0a0a0', fontSize: '13px', margin: 0, lineHeight: '1.4' }}>
+                      Have you reached the destination and dropped off all passengers safely?
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button
+                      onClick={() => setShowCompleteConfirm(false)}
+                      style={styles.popupBackBtn}
+                    >
+                      ← Go Back
+                    </button>
+                    <button
+                      onClick={() => { setShowCompleteConfirm(false); completeRide(); }}
+                      style={styles.confirmActionBtn}
+                    >
+                      ✅ Yes, Complete Ride
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Cancel Confirmation Modal */}
             {showCancelPopup && (
@@ -1111,6 +1195,9 @@ const preAcceptRide = async (rideId) => {
                               </span>
                             )}
                           </p>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: '#10b981', fontWeight: '600', margin: '2px 0 4px 0' }}>
+                            👥 {ride.passengerCount || 1} passenger{(ride.passengerCount || 1) > 1 ? 's' : ''}
+                          </span>
                           <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '2px' }}>
                             <span style={styles.vehicleTypeTag}>
                               🚗 {ride.vehicleType || 'Sedan'}
@@ -1126,6 +1213,11 @@ const preAcceptRide = async (rideId) => {
                             )}
                             {ride.isFull && (
                               <span style={styles.fullBadge}>FULL</span>
+                            )}
+                            {ride.fareType && ride.vehicleType !== ride.fareType && (
+                              <span style={styles.fareTypeBadge}>
+                                4+1 Rate on 6+1 Car
+                              </span>
                             )}
                           </div>
                         </div>
@@ -1246,6 +1338,11 @@ const preAcceptRide = async (rideId) => {
                                   {ride.isFull && (
                                     <span style={styles.fullBadge}>FULL</span>
                                   )}
+                                  {ride.fareType && ride.vehicleType !== ride.fareType && (
+                                    <span style={styles.fareTypeBadge}>
+                                      4+1 Rate on 6+1 Car
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -1338,41 +1435,73 @@ const preAcceptRide = async (rideId) => {
                             </div>
                           </div>
 
+                          {/* Scheduled Time Banner */}
                           <div style={styles.scheduledBannerConfirmed}>
                             <span>⏰ Scheduled Time:</span>
                             <b>{new Date(ride.scheduledTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</b>
+                          </div>
 
-                          {ride.student?.phone && (
-                            <div style={{ marginTop: '10px' }}>
-                              <a href={`tel:${ride.student.phone}`} style={styles.callBtn}>
+                          {/* Action Buttons */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                            {ride.student?.phone && (
+                              <a
+                                href={`tel:${ride.student.phone}`}
+                                style={{
+                                  ...styles.callBtn,
+                                  width: '100%',
+                                  boxSizing: 'border-box',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  padding: '11px 14px',
+                                  fontSize: '13px',
+                                  textDecoration: 'none'
+                                }}
+                              >
                                 📞 Call Student
                               </a>
-                            </div>
-                          )}
-                          <button
-                            onClick={() => startScheduledRide(ride._id)}
-                            style={{ ...styles.acceptBtn, marginTop: '8px', width: '100%', justifyContent: 'center' }}>
-                            🚗 Start Now — Begin This Ride
-                          </button>
-                          <button
-                            onClick={() => cancelScheduledRide(ride._id)}
-                            style={{
-                              width: '100%',
-                              padding: '10px 14px',
-                              background: 'rgba(230, 57, 70, 0.08)',
-                              color: '#f87171',
-                              border: '1.5px solid rgba(230, 57, 70, 0.5)',
-                              borderRadius: '10px',
-                              cursor: 'pointer',
-                              fontSize: '13px',
-                              fontWeight: '700',
-                              marginTop: '8px',
-                              fontFamily: 'inherit',
-                              transition: 'all 0.2s ease'
-                            }}
-                          >
-                            Cancel Scheduled Ride
-                          </button>
+                            )}
+
+                            <button
+                              onClick={() => startScheduledRide(ride._id || ride.id)}
+                              style={{
+                                ...styles.acceptBtn,
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '12px 14px',
+                                fontSize: '14px',
+                                fontWeight: '800'
+                              }}
+                            >
+                              🚗 Start Now — Begin This Ride
+                            </button>
+
+                            <button
+                              onClick={() => cancelScheduledRide(ride._id || ride.id)}
+                              style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                padding: '12px 16px',
+                                background: 'rgba(230, 57, 70, 0.08)',
+                                color: '#f87171',
+                                border: '1.5px solid rgba(230, 57, 70, 0.5)',
+                                borderRadius: '10px',
+                                cursor: 'pointer',
+                                fontSize: '13px',
+                                fontWeight: '700',
+                                fontFamily: 'inherit',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                transition: 'all 0.2s ease',
+                                textAlign: 'center'
+                              }}
+                            >
+                              Cancel Scheduled Ride
+                            </button>
                           </div>
                         </div>
                       ))}
@@ -1437,6 +1566,11 @@ const preAcceptRide = async (rideId) => {
                               )}
                               {ride.isFull && (
                                 <span style={styles.fullBadge}>FULL</span>
+                              )}
+                              {ride.fareType && ride.vehicleType !== ride.fareType && (
+                                <span style={styles.fareTypeBadge}>
+                                  4+1 Rate on 6+1 Car
+                                </span>
                               )}
                             </div>
                           </div>
@@ -1556,6 +1690,46 @@ const preAcceptRide = async (rideId) => {
           </div>
         )}
       </main>
+
+      {/* Online/Offline Floating Toggle Button (at red marked position) */}
+      <button
+        onClick={toggleAvailability}
+        style={{
+          ...styles.floatingToggle,
+          background: isAvailable
+            ? 'linear-gradient(135deg, #112217 0%, #0d1711 100%)'
+            : 'linear-gradient(135deg, #1c1c1c 0%, #141414 100%)',
+          borderColor: isAvailable
+            ? 'rgba(16, 185, 129, 0.45)'
+            : 'rgba(255, 255, 255, 0.15)',
+          boxShadow: isAvailable
+            ? '0 6px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(16, 185, 129, 0.25)'
+            : '0 6px 20px rgba(0, 0, 0, 0.6)'
+        }}
+        title={isAvailable ? 'Click to go Offline' : 'Click to go Online'}
+        className={isAvailable ? 'toggle-btn-online' : 'toggle-btn-offline'}
+      >
+        <span
+          style={{
+            width: '8px',
+            height: '8px',
+            borderRadius: '50%',
+            background: isAvailable ? '#10b981' : '#888888',
+            boxShadow: isAvailable ? '0 0 8px #10b981' : 'none',
+            animation: isAvailable ? 'pulseOnline 1.6s infinite' : 'none'
+          }}
+        />
+        <span
+          style={{
+            fontWeight: '700',
+            fontSize: '12.5px',
+            letterSpacing: '0.3px',
+            color: isAvailable ? '#10b981' : '#cccccc'
+          }}
+        >
+          {isAvailable ? 'Online' : 'Go Online'}
+        </span>
+      </button>
     </div>
   );
 }
@@ -1574,8 +1748,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: '12px 18px',
-    background: 'rgba(17, 17, 17, 0.88)',
+    padding: '10px 14px',
+    background: 'rgba(17, 17, 17, 0.92)',
     backdropFilter: 'blur(16px)',
     WebkitBackdropFilter: 'blur(16px)',
     borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
@@ -1587,90 +1761,95 @@ const styles = {
   navBrand: {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px'
+    gap: '8px'
   },
   navLogoBox: {
-    width: '36px',
-    height: '36px',
-    borderRadius: '10px',
+    width: '32px',
+    height: '32px',
+    borderRadius: '8px',
     background: 'linear-gradient(135deg, #1c1c1c 0%, #2a1114 100%)',
     border: '1px solid rgba(230, 57, 70, 0.4)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 0 12px rgba(230, 57, 70, 0.3)'
+    boxShadow: '0 0 10px rgba(230, 57, 70, 0.3)'
   },
-  navLogo: { fontSize: '20px' },
+  navLogo: { fontSize: '18px' },
   navTitle: {
-    fontSize: '18px',
+    fontSize: '15px',
     fontWeight: '900',
-    letterSpacing: '2.5px',
+    letterSpacing: '1.8px',
     color: '#e63946',
-    textShadow: '0 0 16px rgba(230, 57, 70, 0.5)'
+    textShadow: '0 0 14px rgba(230, 57, 70, 0.45)'
   },
   navRight: {
     display: 'flex',
     alignItems: 'center',
-    gap: '6px'
-  },
-  navUser: {
-    color: '#a0a0a0',
-    fontSize: '13px',
-    alignItems: 'center',
-    gap: '6px',
-    background: 'rgba(255, 255, 255, 0.05)',
-    padding: '6px 12px',
-    borderRadius: '8px',
-    border: '1px solid rgba(255, 255, 255, 0.06)'
-  },
-  toggleBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '6px 14px',
-    borderRadius: '20px',
-    cursor: 'pointer',
-    fontSize: '12px',
-    color: '#ffffff',
-    transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-  },
-  statusPulseDot: {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
-    display: 'inline-block'
+    gap: '5px'
   },
   navBtn: {
-    background: 'rgba(255, 255, 255, 0.04)',
-    color: '#a0a0a0',
+    background: 'rgba(255, 255, 255, 0.05)',
+    color: '#cccccc',
     border: '1px solid rgba(255, 255, 255, 0.1)',
-    padding: '7px 12px',
+    padding: '6px 8px',
     borderRadius: '8px',
     cursor: 'pointer',
-    fontSize: '12px',
-    fontWeight: '500',
-    transition: 'all 0.2s ease',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px'
-  },
-  navBtnRed: {
-    background: 'rgba(230, 57, 70, 0.12)',
-    color: '#e63946',
-    border: '1px solid rgba(230, 57, 70, 0.35)',
-    padding: '7px 12px',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    fontSize: '12px',
+    fontSize: '11.5px',
     fontWeight: '600',
     transition: 'all 0.2s ease',
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '4px'
+    gap: '4px',
+    whiteSpace: 'nowrap'
+  },
+  navBtnRed: {
+    background: 'rgba(230, 57, 70, 0.14)',
+    color: '#ff8a93',
+    border: '1px solid rgba(230, 57, 70, 0.35)',
+    padding: '6px 9px',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontSize: '11.5px',
+    fontWeight: '700',
+    transition: 'all 0.2s ease',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    whiteSpace: 'nowrap'
+  },
+  welcomeBar: {
+    maxWidth: '680px',
+    margin: '12px auto 0',
+    padding: '0 16px',
+    display: 'flex',
+    alignItems: 'center'
+  },
+  welcomeText: {
+    color: '#8e8e93',
+    fontSize: '13px',
+    fontWeight: '500',
+    letterSpacing: '0.2px'
+  },
+  floatingToggle: {
+    position: 'fixed',
+    bottom: '82px',
+    right: 'max(18px, calc(50% - 322px))',
+    zIndex: 95,
+    padding: '8px 14px',
+    borderRadius: '24px',
+    border: '1px solid',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '7px',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
+    transition: 'all 0.25s ease',
+    fontFamily: 'inherit'
   },
   content: {
     maxWidth: '680px',
-    margin: '20px auto 0',
+    margin: '12px auto 0',
     padding: '0 14px',
     position: 'relative',
     zIndex: 1
@@ -2148,6 +2327,36 @@ const styles = {
     fontWeight: '700',
     fontSize: '13px'
   },
+  confirmActionBtn: {
+    flex: 1,
+    padding: '12px',
+    background: 'linear-gradient(135deg, #e63946 0%, #c1121f 100%)',
+    color: '#ffffff',
+    border: 'none',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    fontWeight: '700',
+    fontSize: '13px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px'
+  },
+  popupBackBtn: {
+    flex: 1,
+    padding: '12px',
+    background: 'rgba(255, 255, 255, 0.04)',
+    color: '#a0a0a0',
+    border: '1px solid rgba(255, 255, 255, 0.2)',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    fontSize: '13px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '4px'
+  },
   keepRideBtn: {
     flex: 1,
     padding: '12px',
@@ -2299,6 +2508,15 @@ const styles = {
     fontSize: '10px',
     fontWeight: '800'
   },
+  fareTypeBadge: {
+    background: 'rgba(16, 185, 129, 0.15)',
+    color: '#10b981',
+    border: '1px solid rgba(16, 185, 129, 0.3)',
+    borderRadius: '6px',
+    padding: '2px 8px',
+    fontSize: '11px',
+    fontWeight: '700'
+  },
   fareHighlightBox: {
     textAlign: 'right',
     background: 'rgba(230, 57, 70, 0.08)',
@@ -2409,12 +2627,16 @@ const styles = {
     background: 'rgba(16, 185, 129, 0.08)',
     border: '1px solid rgba(16, 185, 129, 0.25)',
     color: '#10b981',
-    padding: '8px 12px',
-    borderRadius: '8px',
+    padding: '10px 14px',
+    borderRadius: '10px',
     fontSize: '12px',
     display: 'flex',
     alignItems: 'center',
-    gap: '6px'
+    gap: '6px',
+    flexWrap: 'wrap',
+    marginBottom: '10px',
+    width: '100%',
+    boxSizing: 'border-box'
   },
   openSlotBadge: {
     background: 'rgba(230, 57, 70, 0.12)',
