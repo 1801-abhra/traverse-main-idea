@@ -160,6 +160,8 @@ export const NODES = {
         shortName: 'New Delhi', tier: 1,
         lat: 28.6315, lon: 77.2167
     },
+    jiit_noida: { id: 'jiit_noida', name: 'JIIT Noida (Sector 62)', shortName: 'JIIT Noida', tier: 1, lat: 28.5355, lon: 77.3910 },
+    noida_sec62_metro: { id: 'noida_sec62_metro', name: 'Noida Sec 62 Metro (Aqua Line)', shortName: 'Sec 62 Metro', tier: 2, lat: 28.6271, lon: 77.3720 }
 }
 
 // ------------------------------------------------------------
@@ -520,6 +522,68 @@ export const EDGES = [
         reliability: RELIABILITY.cab,
         transfers: 1,
         dataSource: 'Formula: city cab ~5km'
+    },
+    // Delhi CP → Noida Sec 62 (Metro: Rajiv Chowk → Blue → Sector 18 → Aqua Line)
+    {
+        id: 'e_cp_noida_sec62_metro',
+        from: 'delhi_cp',
+        to: 'noida_sec62_metro',
+        mode: 'metro',
+        operator: 'Metro (Blue + Aqua Line)',
+        label: 'Metro (Blue + Aqua Line)',
+        serviceNo: 'METRO_BLUE_AQUA',
+        departs: 'Frequent',
+        arrives: 'Frequent',
+        cost: 60,
+        price: 60,
+        time: 65,
+        duration: 65,
+        comfort: 3.5,
+        reliability: 0.97,
+        transfers: 1,
+        dataSource: 'Metro: Rajiv Chowk → Blue → Sector 18 → Aqua Line'
+    },
+    { id: 'e_cp_jiit_cab', from: 'delhi_cp', to: 'jiit_noida', mode: 'cab', operator: 'Uber/Ola', label: 'Uber/Ola', serviceNo: null, departs: 'On demand', arrives: 'On demand', cost: 350, price: 350, time: 45, duration: 45, comfort: 7.5, reliability: RELIABILITY.cab, transfers: 0, dataSource: 'Formula: cab CP → JIIT ~24km' },
+    // Delhi ISBT → Noida Sec 62 (Metro: Kashmere Gate → Yellow → Rajiv Chowk → Blue → Sector 18 → Aqua)
+    {
+        id: 'e_isbt_noida_sec62_metro',
+        from: 'delhi_isbt',
+        to: 'noida_sec62_metro',
+        mode: 'metro',
+        operator: 'Metro · 3 lines (Yellow → Blue → Aqua)',
+        label: 'Metro · 3 lines (Yellow → Blue → Aqua)',
+        serviceNo: 'METRO_YBA',
+        departs: 'Frequent',
+        arrives: 'Frequent',
+        cost: 80,
+        price: 80,
+        time: 85,
+        duration: 85,
+        comfort: 3.5,
+        reliability: 0.97,
+        transfers: 2,
+        dataSource: 'Metro: Kashmere Gate → Yellow → Rajiv Chowk → Blue → Sector 18 → Aqua'
+    },
+    { id: 'e_jiit_cab', from: 'delhi_isbt', to: 'jiit_noida', mode: 'cab', operator: 'Uber/Ola', label: 'Uber/Ola', serviceNo: null, departs: 'On demand', arrives: 'On demand', cost: 450, price: 450, time: 55, duration: 55, comfort: 7.5, reliability: RELIABILITY.cab, transfers: 0, dataSource: 'Formula: cab Delhi ISBT → JIIT ~30km' },
+    // Noida Sec 62 → JIIT Noida (Last mile auto/cab)
+    {
+        id: 'e_sec62_jiit_cab',
+        from: 'noida_sec62_metro',
+        to: 'jiit_noida',
+        mode: 'cab',
+        operator: 'Auto to JIIT',
+        label: 'Auto to JIIT',
+        serviceNo: null,
+        departs: 'On demand',
+        arrives: 'On demand',
+        cost: 50,
+        price: 50,
+        time: 15,
+        duration: 15,
+        comfort: 6.0,
+        reliability: RELIABILITY.cab,
+        transfers: 0,
+        dataSource: 'Last mile auto/cab ~3km'
     },
     // ----------------------------------------------------------
     // RAMPUR BUSHAHR CORRIDOR EDGES
@@ -1121,6 +1185,12 @@ const JUIT_RAMPUR_TEMPLATES = [
     ['juit', 'rampur_bushahr'],
 ]
 
+const JUIT_JIIT_TEMPLATES = [
+    ['juit', 'waknaghat', 'delhi_isbt', 'noida_sec62_metro', 'jiit_noida'],
+    ['juit', 'chandigarh_railway', 'ndls', 'delhi_cp', 'noida_sec62_metro', 'jiit_noida'],
+    ['juit', 'waknaghat', 'chandigarh_isbt', 'delhi_isbt', 'noida_sec62_metro', 'jiit_noida'],
+]
+
 // SHIMLA → RAMPUR BUSHAHR templates
 const SHIMLA_RAMPUR_TEMPLATES = [
     // Direct bus Shimla → Rampur
@@ -1134,6 +1204,7 @@ const ROUTE_TEMPLATES_BY_CORRIDOR = {
     juit: JUIT_DELHI_TEMPLATES,
     shimla_isbt: SHIMLA_DELHI_TEMPLATES,
     juit_rampur: JUIT_RAMPUR_TEMPLATES,
+    juit_jiit: JUIT_JIIT_TEMPLATES,
     shimla_rampur: SHIMLA_RAMPUR_TEMPLATES,
 }
 
@@ -1288,7 +1359,7 @@ export function findCandidateRoutesForCorridor(corridorKey = 'juit') {
                 fromName: NODES[template[0]]?.name || template[0],
                 toName: NODES[template[template.length - 1]]?.name || template[template.length - 1],
                 stopNames: template.map(id => NODES[id]?.shortName || id),
-                corridor: fromNode + '_delhi',
+                corridor: corridorKey,
             })
         })
     })
@@ -1319,6 +1390,18 @@ export const SUPPORTED_CORRIDORS = [
         label: 'Shimla → New Delhi',
         distance: '~348 km',
         hasTrainFlight: true,
+    },
+    {
+        id: 'juit_jiit',
+        corridorKey: 'juit_jiit',
+        from: 'juit',
+        fromName: 'JUIT Waknaghat',
+        to: 'jiit_noida',
+        toName: 'JIIT Noida',
+        label: 'JUIT Waknaghat → JIIT Noida',
+        distance: '~330 km',
+        hasTrainFlight: true,
+        note: 'Bus + Metro/Cab last mile to Sector 62, Noida',
     },
     {
         id: 'juit_rampur',
@@ -1412,4 +1495,59 @@ export function getDataSummary() {
         cheapestRoute: Math.min(...candidates.map(r => r.totalCost)),
         fastestRoute: Math.min(...candidates.map(r => r.totalTime)),
     }
+}
+
+// ------------------------------------------------------------
+// 13. TIME-BASED AVAILABILITY WARNINGS
+// ------------------------------------------------------------
+export function getTimeWarnings(legs, departureTime) {
+    if (!departureTime || typeof departureTime !== 'string' || !departureTime.trim()) {
+        return { hasWarnings: false, legWarnings: {} }
+    }
+
+    const timeMatch = departureTime.match(/^(\d{1,2}):(\d{2})/)
+    if (!timeMatch) {
+        return { hasWarnings: false, legWarnings: {} }
+    }
+
+    const depH = parseInt(timeMatch[1], 10)
+    const depM = parseInt(timeMatch[2], 10)
+    const isNightDep = depH >= 22 || depH < 5
+
+    let currentMins = depH * 60 + depM
+    const legWarnings = {}
+    let hasWarnings = false
+
+    ;(legs || []).forEach((leg, idx) => {
+        const mode = (leg.rawMode || leg.mode || '').toLowerCase()
+        const duration = Number(leg.rawTime ?? leg.durationMinutes ?? (typeof leg.time === 'number' ? leg.time : 0)) || 0
+        const legArrMins = currentMins + duration
+        const arrTimeOfDay = legArrMins % (24 * 60)
+
+        // Cab legs are always clear, no warning
+        if (mode.includes('cab') || mode.includes('taxi') || mode.includes('auto')) {
+            currentMins = legArrMins
+            return
+        }
+
+        if (isNightDep) {
+            if (mode.includes('bus')) {
+                legWarnings[idx] = { warning: 'Limited or no HRTC service at night' }
+                hasWarnings = true
+            } else if (mode.includes('metro')) {
+                legWarnings[idx] = { warning: 'Metro closed (5am–11pm only)' }
+                hasWarnings = true
+            }
+        } else if (mode.includes('metro')) {
+            // Any metro leg where arrival time goes past 23:00 (11pm) or before 5am
+            if (arrTimeOfDay >= 23 * 60 || arrTimeOfDay < 5 * 60) {
+                legWarnings[idx] = { warning: 'Metro may be closed at arrival time' }
+                hasWarnings = true
+            }
+        }
+
+        currentMins = legArrMins
+    })
+
+    return { hasWarnings, legWarnings }
 }

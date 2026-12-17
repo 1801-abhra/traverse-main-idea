@@ -306,7 +306,7 @@ function FacultyDashboard() {
                 } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
                     axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
                         .then(res => {
-                            if (res.data && !res.data.rating) {
+                            if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
                                 setCompletedRide(res.data);
                             }
                         })
@@ -320,7 +320,7 @@ function FacultyDashboard() {
             } else if (activeRide && (activeRide.status === 'ontheway' || activeRide.status === 'accepted')) {
                 axios.get(`${API}/api/rides/last-completed`, { headers: { Authorization: `Bearer ${token}` } })
                     .then(res => {
-                        if (res.data && !res.data.rating) {
+                        if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
                             setCompletedRide(res.data);
                         }
                     })
@@ -397,7 +397,7 @@ function FacultyDashboard() {
                         axios.get(`${API}/api/rides/last-completed`, 
                             { headers: { Authorization: `Bearer ${token}` } }
                         ).then(res => {
-                            if (res.data && !res.data.rating) {
+                            if (res.data && !res.data.rating && !getDismissedRatingIds().includes(res.data._id)) {
                                 setCompletedRide(res.data);
                             }
                         }).catch(() => {});
@@ -739,7 +739,25 @@ function FacultyDashboard() {
         }
     };
 
-      const dismissRating = () => {
+  const getDismissedRatingIds = () => {
+    try {
+      return JSON.parse(localStorage.getItem(`dismissedRatings_${user?._id}`) || '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  const dismissRating = () => {
+    const rideIdToDismiss = (completedRide || activeRide || receiptRide)?._id;
+    if (rideIdToDismiss) {
+      const ids = getDismissedRatingIds();
+      if (!ids.includes(rideIdToDismiss)) {
+        localStorage.setItem(
+          `dismissedRatings_${user?._id}`,
+          JSON.stringify([rideIdToDismiss, ...ids].slice(0, 20))
+        );
+      }
+    }
     setRated(false);
     setRating(0);
     setActiveRide(null);

@@ -95,6 +95,38 @@ export function JourneyProvider({ children }) {
             JSON.stringify(journey))
     }, [journey])
 
+    const [departureDate, setDepartureDate] = useState(() => {
+        try {
+            return localStorage.getItem('traverse_departure_date') || '2026-10-24'
+        } catch {
+            return '2026-10-24'
+        }
+    })
+
+    const [departureTime, setDepartureTime] = useState(() => {
+        try {
+            return localStorage.getItem('traverse_departure_time') || '08:30'
+        } catch {
+            return '08:30'
+        }
+    })
+
+    useEffect(() => {
+        try {
+            if (departureDate) localStorage.setItem('traverse_departure_date', departureDate)
+        } catch (e) {
+            console.error(e)
+        }
+    }, [departureDate])
+
+    useEffect(() => {
+        try {
+            if (departureTime) localStorage.setItem('traverse_departure_time', departureTime)
+        } catch (e) {
+            console.error(e)
+        }
+    }, [departureTime])
+
     const updateLeg = (legKey, option) => {
         setJourney(prev => ({
             ...prev,
@@ -112,7 +144,9 @@ export function JourneyProvider({ children }) {
 
     return (
         <JourneyContext.Provider value={{
-            journey, updateLeg, totalCost, resetJourney
+            journey, updateLeg, totalCost, resetJourney,
+            departureDate, setDepartureDate,
+            departureTime, setDepartureTime
         }}>
             {children}
         </JourneyContext.Provider>

@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { JourneyProvider } from './context/JourneyContext'
+import { BrowserRouter, Routes, Route, useLocation, useSearchParams } from 'react-router-dom'
+import { JourneyProvider, useJourney } from './context/JourneyContext'
 import Navbar from './components/Navbar'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -12,12 +12,29 @@ import Confirmation from './pages/Confirmation'
 import MyTrips from './pages/MyTrips'
 import Profile from './pages/Profile'
 import AlgorithmDemo from './pages/AlgorithmDemo'
+import HowItWorks from './pages/HowItWorks'
+import About from './pages/About'
+import ForStudents from './pages/ForStudents'
+
+function JourneyBuilderRoute() {
+  const { departureTime, departureDate } = useJourney()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+
+  const queryTime = searchParams.get('time')
+  const queryDate = searchParams.get('date')
+
+  const effectiveTime = queryTime || departureTime || location.state?.departureTime || location.state?.time || '08:30'
+  const effectiveDate = queryDate || departureDate || location.state?.departureDate || location.state?.date || '2026-10-24'
+
+  return <JourneyBuilder departureTime={effectiveTime} departureDate={effectiveDate} />
+}
 
 function AlgoButton() {
   const location = useLocation()
   
-  // Hide on algorithm page itself
-  if (location.pathname === '/algorithm') 
+  // Hide on algorithm page and home page
+  if (location.pathname === '/algorithm' || location.pathname === '/') 
     return null
 
   return (
@@ -70,7 +87,7 @@ function App() {
           <Route path="/search" element={<SearchResults />} />
           <Route path="/algorithm" element={<AlgorithmDemo />} />
           <Route path="/journey-builder"
-            element={<JourneyBuilder />} />
+            element={<JourneyBuilderRoute />} />
           <Route path="/order-summary"
             element={<OrderSummary />} />
           <Route path="/payment" element={<Payment />} />
@@ -78,6 +95,9 @@ function App() {
             element={<Confirmation />} />
           <Route path="/my-trips" element={<MyTrips />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/for-students" element={<ForStudents />} />
         </Routes>
         <AlgoButton />
       </JourneyProvider>
